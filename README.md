@@ -18,7 +18,7 @@ An app that helps you keep track of the food in your kitchen so less of it goes 
 [Calendar](https://calendar.google.com/calendar/u/0?cid=aXZoMmU3NjhzMjRkdGlxZWYwcXZvbzhxcjBAZ3JvdXAuY2FsZW5kYXIuZ29vZ2xlLmNvbQ)
 
 ## Product Backlog
-[Requirements Discovery]()
+[Requirements Discovery](https://docs.google.com/document/d/1RViRCcOJTxwMCYE5B2nPro44VFV8D4FjnB1lPk3JLpo/edit?tab=t.0)
 [Product Backlog Validation]()
 [Product Backlog]()
 
