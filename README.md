@@ -1,7 +1,7 @@
 # TEAM 5
 
 ## App name:
-OfficeHourly
+PantryPal
 
 ## Team members:
 Daima, Prachi, Jared
@@ -9,7 +9,7 @@ Daima, Prachi, Jared
 TOADD picture of the team
 
 ## App descriptions: 
-An app that makes office hours easier. Students join a live queue from their phone, see their spot and wait time, and get a notification when it's their turn. TAs can manage the queue, mark students as helped, and get a weekly summary of the most common questions.
+An app that helps you keep track of the food in your kitchen so less of it goes to waste. Just scan your grocery receipt and the app adds everything to your pantry automatically. It keeps track of how long each item lasts and reminds you before something expires. When food is close to going bad, our app suggests recipes using what you already have. When you run out of something, check it off and it goes right onto your next shopping list. It's made for students on a budget, busy families, and anyone who's still learning how to manage their groceries.
 
 ## Idea Proposal
 [Idea Proposal](https://docs.google.com/document/d/1EilIiDd89uhtYVNCOW-wqEqbC5xFPgncNsQr80P7PlU/edit?tab=t.0)
