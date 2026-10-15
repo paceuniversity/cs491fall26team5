@@ -20,7 +20,7 @@ An app that helps you keep track of the food in your kitchen so less of it goes 
 ## Product Backlog
 [Requirements Discovery](https://docs.google.com/document/d/1RViRCcOJTxwMCYE5B2nPro44VFV8D4FjnB1lPk3JLpo/edit?tab=t.0)
 
-[Product Backlog Validation](https://docs.google.com/document/d/1b5mawiOMkPPj--hVVR1Fbr-zWoX05r7L/edit)
+[Product Backlog Validation](https://docs.google.com/document/d/1DqDiPgNK9KBwVNuh2Je8ImnVhALlW_WSl9EzLLOO5-g/edit?tab=t.0)
 
 [Product Backlog](https://docs.google.com/spreadsheets/d/1tLuKcdO0hymk0-LIC_MSUXZtqq0BHW671ak2fM96Xt4/edit?gid=0#gid=0)
 
