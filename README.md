@@ -6,7 +6,7 @@ PantryPal
 ## Team members:
 Daima, Prachi, Jared
 
-TOADD picture of the team
+<img width="4896" height="3672" alt="IMG_9771" src="https://github.com/user-attachments/assets/22f84e14-8d01-49a9-8843-4686dbecd8a0" />
 
 ## App descriptions: 
 An app that helps you keep track of the food in your kitchen so less of it goes to waste. Just scan your grocery receipt and the app adds everything to your pantry automatically. It keeps track of how long each item lasts and reminds you before something expires. When food is close to going bad, our app suggests recipes using what you already have. When you run out of something, check it off and it goes right onto your next shopping list. It's made for students on a budget, busy families, and anyone who's still learning how to manage their groceries.
