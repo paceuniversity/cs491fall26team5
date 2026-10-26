@@ -1,0 +1,73 @@
+import { ChevronLeft, Home, Refrigerator, ScanLine, ChefHat, ShoppingCart } from "lucide-react";
+
+export function Header({ title, subtitle, onBack, right }) {
+  return (
+    <header className="header">
+      {onBack && (
+        <button className="icon-btn" onClick={onBack} aria-label="Back">
+          <ChevronLeft size={20} />
+        </button>
+      )}
+      <div className="grow">
+        <h1>{title}</h1>
+        {subtitle && <p className="muted small">{subtitle}</p>}
+      </div>
+      {right}
+    </header>
+  );
+}
+
+const TABS = [
+  ["home", "Home", Home],
+  ["pantry", "Pantry", Refrigerator],
+  ["scan", "Scan", ScanLine],
+  ["recipes", "Recipes", ChefHat],
+  ["list", "List", ShoppingCart],
+];
+
+export function TabBar({ active, onTab, pages }) {
+  return (
+    <nav className="tabbar">
+      {TABS.filter(([id]) => pages[id]).map(([id, label, Icon]) => (
+        <button key={id} className={active === id ? "active" : ""} onClick={() => onTab(id)}>
+          <Icon size={22} strokeWidth={active === id ? 2.4 : 1.8} />
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+export function Toggle({ on, onChange, label }) {
+  return (
+    <button
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      className={`toggle ${on ? "on" : ""}`}
+      onClick={() => onChange(!on)}
+    />
+  );
+}
+
+export function daysLabel(days) {
+  if (days === 1) return "1 day";
+  if (days < 7) return `${days} days`;
+  if (days < 30) return `${Math.round(days / 7)} wks`;
+  if (days < 365) return `${Math.round(days / 30)} mo`;
+  return `${Math.round(days / 365)} yr`;
+}
+
+export function urgency(days) {
+  if (days <= 1) return "urgent";
+  if (days <= 3) return "soon";
+  return "fresh";
+}
+
+export function DaysBadge({ days }) {
+  return <span className={`badge ${urgency(days)}`}>{daysLabel(days)}</span>;
+}
+
+export function FoodIcon({ name = "?", size = "" }) {
+  return <span className={`food ${size}`}>{name.charAt(0)}</span>;
+}
