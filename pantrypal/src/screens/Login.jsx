@@ -30,7 +30,7 @@ export default function Login({ switchTab }) {
       <h1>PantryPal</h1>
       <input placeholder="Email" onChange={(e) => setEmail(e.target.value)} />
       <input type="password" placeholder="Password" onChange={(e) => setPassword(e.target.value)} />
-      <button onClick={handleLogin}>Log in</button>
+      <button onClick={handleLogin}>Log in</button><br/>
       <button onClick={handleSignup}>Create account</button>
       <p>{error}</p>
     </div>
