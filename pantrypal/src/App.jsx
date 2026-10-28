@@ -2,6 +2,7 @@ import { useState } from "react";
 import * as data from "./data.js";
 import { TabBar } from "./components.jsx";
 import Home from "./screens/Home.jsx";
+import Login from "./screens/Login.jsx";
 
 const TAB_FOR = {
   home: "home", pantry: "pantry", item: "pantry", scan: "scan",
@@ -10,12 +11,13 @@ const TAB_FOR = {
 
 const screens = {
   home: Home,
+  login: Login,
 };
 
 let nextId = 100;
 
 export default function App() {
-  const [stack, setStack] = useState([{ name: "home" }]);
+  const [stack, setStack] = useState([{ name: "login" }]);
   const screen = stack[stack.length - 1];
   const go = (name, params = {}) => screens[name] && setStack([...stack, { name, params }]);
   const back = () => setStack(stack.length > 1 ? stack.slice(0, -1) : [{ name: "home" }]);
