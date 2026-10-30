@@ -2,6 +2,7 @@ import { useState } from "react";
 import * as data from "./data.js";
 import { TabBar } from "./components.jsx";
 import Home from "./screens/Home.jsx";
+import ScanReceipt from "./screens/ScanReceipt.jsx";
 import Login from "./screens/Login.jsx";
 
 const TAB_FOR = {
@@ -11,8 +12,10 @@ const TAB_FOR = {
 
 const screens = {
   home: Home,
-  login: Login,
-};
+    scan: ScanReceipt,
+    login: Login,
+  };
+
 
 let nextId = 100;
 
