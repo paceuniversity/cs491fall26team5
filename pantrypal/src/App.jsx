@@ -2,6 +2,7 @@ import { useState } from "react";
 import * as data from "./data.js";
 import { TabBar } from "./components.jsx";
 import Home from "./screens/Home.jsx";
+import ScanReceipt from "./screens/ScanReceipt.jsx";
 
 const TAB_FOR = {
   home: "home", pantry: "pantry", item: "pantry", scan: "scan",
@@ -10,7 +11,9 @@ const TAB_FOR = {
 
 const screens = {
   home: Home,
-};
+    scan: ScanReceipt,
+  };
+
 
 let nextId = 100;
 
