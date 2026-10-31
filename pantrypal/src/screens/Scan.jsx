@@ -8,11 +8,6 @@ export default function Scan({ back }) {
   const takePhoto = (e) => {
     const file = e.target.files?.[0];
     if (!file) return; 
-
-    if (photo) {
-      URL.revokeObjectURL(photo);
-    }
-
     setPhoto(URL.createObjectURL(file));
   };
 
