@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../firebase.js";
+import { Sprout } from "lucide-react";
 
 export default function Login({ switchTab }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  async function handleSignup() {
+  async function signUp() {
     try {
       await createUserWithEmailAndPassword(auth, email, password);
       switchTab("home");
@@ -16,7 +17,7 @@ export default function Login({ switchTab }) {
     }
   }
 
-  async function handleLogin() {
+  async function logIn() {
     try {
       await signInWithEmailAndPassword(auth, email, password);
       switchTab("home");
@@ -26,13 +27,35 @@ export default function Login({ switchTab }) {
   }
 
   return (
-    <div>
-      <h1>PantryPal</h1>
-      <input placeholder="Email" onChange={(e) => setEmail(e.target.value)} />
-      <input type="password" placeholder="Password" onChange={(e) => setPassword(e.target.value)} />
-      <button onClick={handleLogin}>Log in</button> <br/>
-      <button onClick={handleSignup}>Create account</button>
-      <p>{error}</p>
+    <div className="login">
+      <div className="top">
+        <div className="logo">
+          <Sprout size={36} />
+        </div>
+        <h1>PantryPal</h1>
+        <p className="muted small">Know what's in your kitchen and use it before it goes bad.</p>
+      </div>
+
+      <section className="card box">
+        <label>
+          Email
+          <input type="email" placeholder="you@email.com" onChange={(e) => setEmail(e.target.value)} />
+        </label>
+
+        <label>
+          Password
+          <input type="password" placeholder="Your password" onChange={(e) => setPassword(e.target.value)} />
+        </label>
+
+        {error && <p className="login-error">{error}</p>}
+
+        <button className="btn dark" onClick={logIn}>Log in</button>
+
+        <div className="or">or</div>
+
+        <button className="btn" onClick={signUp}>Create an account</button>
+      </section>
+
     </div>
   );
 }
