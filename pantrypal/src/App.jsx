@@ -4,6 +4,7 @@ import { TabBar } from "./components.jsx";
 import Home from "./screens/Home.jsx";
 import ScanReceipt from "./screens/ScanReceipt.jsx";
 import Login from "./screens/Login.jsx";
+import Scan from "./screens/Scan.jsx";
 
 const TAB_FOR = {
   home: "home", pantry: "pantry", item: "pantry", scan: "scan",
@@ -14,6 +15,7 @@ const screens = {
   home: Home,
     scan: ScanReceipt,
     login: Login,
+    scan: Scan,
   };
 
 
