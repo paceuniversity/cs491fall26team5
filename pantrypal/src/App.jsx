@@ -2,7 +2,6 @@ import { useState } from "react";
 import * as data from "./data.js";
 import { TabBar } from "./components.jsx";
 import Home from "./screens/Home.jsx";
-import ScanReceipt from "./screens/ScanReceipt.jsx";
 import Login from "./screens/Login.jsx";
 import Scan from "./screens/Scan.jsx";
 
@@ -12,8 +11,7 @@ const TAB_FOR = {
 };
 
 const screens = {
-  home: Home,
-    scan: ScanReceipt,
+    home: Home,
     login: Login,
     scan: Scan,
   };
