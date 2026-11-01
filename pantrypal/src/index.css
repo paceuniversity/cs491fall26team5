@@ -204,3 +204,28 @@ label.btn { flex-direction: row; }
 label.list-row { flex-direction: row; cursor: pointer; font-size: 15px; font-weight: 400; }
 .done span:not(.muted) { text-decoration: line-through; color: #9aa59d; }
 .map { height: 80px; border-radius: 12px; background: repeating-linear-gradient(45deg, #eef2ec 0 12px, #e5ebe2 12px 24px); display: grid; place-items: center; color: var(--green); }
+
+
+.login .top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.login .or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: #999;
+}
+
+.login .or::before,
+.login .or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #ddd;
+}
