@@ -206,6 +206,14 @@ label.list-row { flex-direction: row; cursor: pointer; font-size: 15px; font-wei
 .map { height: 80px; border-radius: 12px; background: repeating-linear-gradient(45deg, #eef2ec 0 12px, #e5ebe2 12px 24px); display: grid; place-items: center; color: var(--green); }
 
 
+
+
+.login {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-top: 40px;
+}
 .login .top {
   display: flex;
   flex-direction: column;
@@ -229,3 +237,33 @@ label.list-row { flex-direction: row; cursor: pointer; font-size: 15px; font-wei
   height: 1px;
   background: #ddd;
 }
+
+.login h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.login .top p {
+  margin: 0;
+  max-width: 260px;
+}
+
+.login h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.login .box {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.login label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
