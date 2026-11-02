@@ -44,7 +44,7 @@ https://docs.google.com/document/d/1pz-GKml802RKGwbnkuFS48Eyh4slkP-AcKG5LOaJKz0/
 
 * [Sprint planning](https://docs.google.com/spreadsheets/d/1tLuKcdO0hymk0-LIC_MSUXZtqq0BHW671ak2fM96Xt4/edit?gid=2026304912#gid=2026304912)
 * [Scrums](https://docs.google.com/document/d/1B49NCl-UD6nQSFEIlds6bssL0lzpoLYjUqMRWIhEX9k/edit?tab=t.0)
-* [Sprint demo video]()
+* [Sprint demo video](https://drive.google.com/file/d/1Z8tNZ67M-SBNrSYJN98l5zUh9zVr19-a/view)
 * [Sprint retrospective](https://docs.google.com/document/d/1aFMpx2CV3SvqbxCTpEKy-TRb2uHEmZ5btFxaAlLrtYw/edit?tab=t.0)
 
 ### Sprint 2
