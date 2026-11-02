@@ -38,7 +38,7 @@ An app that helps you keep track of the food in your kitchen so less of it goes 
 
 ### Sprint 2
 
-* [Sprint planning]()
+* [Sprint planning](https://docs.google.com/spreadsheets/d/1ctiRv-J2H0iXm7Ws7FthnFrDAv4_EQ8W5kQH_ABMlLk/edit?gid=0#gid=0)
 * [Scrums]()
 * [Sprint demo video]()
 * [Sprint retrospective]()
