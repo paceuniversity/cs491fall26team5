@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Camera, Image } from 'lucide-react';
+import { Camera, Image, X } from 'lucide-react';
 import { Header } from '../components.jsx';
 
 export default function Scan({ back }) {
@@ -33,9 +33,14 @@ export default function Scan({ back }) {
         <button style={styles.tab(!isReceipt)} onClick={() => changeMode('barcode')}>Barcode (1 item)</button>
       </div>
 
-      <div className="camera">
+      <div className="camera" style={{ position: 'relative' }} >
         {photo ? (
+            <>
           <img src={photo} alt="Your scan" style={styles.photo} />
+          <button style={styles.remove} onClick={() => setPhoto(null)} aria-label="Remove photo">
+              <X size={18} />
+            </button>
+          </>
         ) : (
           <div style={isReceipt ? styles.receipt : styles.barcode} />
         )}
@@ -65,7 +70,13 @@ export default function Scan({ back }) {
 }
 
 const styles = {
-  tabs: { display: 'flex', padding: 4, marginBottom: 12, background: '#fff', borderRadius: 12 },
+    tabs: {
+        display: 'flex',
+        padding: 4,
+        marginBottom: 12,
+        background: '#fff',
+        borderRadius: 12,
+      },
   tab: (active) => ({
     flex: 1,
     padding: 9,
@@ -75,7 +86,33 @@ const styles = {
     background: active ? '#478a5c' : 'transparent',
     color: active ? '#fff' : '#7a7a74',
   }),
-  photo: { width: '100%', height: '100%', objectFit: 'contain' },
-  receipt: { width: '55%', height: '70%', background: '#fff', border: '2px dashed #478a5c', borderRadius: 6 },
-  barcode: { width: '70%', height: 100, border: '2px dashed #478a5c', borderRadius: 10 },
+  photo: {
+    width: '100%',
+    height: '100%',
+    objectFit: 'contain',
+  },
+  remove: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    padding: 6,
+    border: 'none',
+    borderRadius: '50%',
+    background: 'rgba(0, 0, 0, 0.5)',
+    color: '#fff',
+  },
+  receipt: {
+    width: '55%',
+    height: '70%',
+    background: '#fff',
+    border: '2px dashed #478a5c',
+    borderRadius: 6,
+  },
+
+  barcode: {
+    width: '70%',
+    height: 100,
+    border: '2px dashed #478a5c',
+    borderRadius: 10,
+  },
 };
