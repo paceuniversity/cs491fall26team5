@@ -1,0 +1,41 @@
+import { useState } from "react";
+import { createUserWithEmailAndPassword } from "firebase/auth";
+import { auth } from "../firebase.js";
+import { Header } from "../components.jsx";
+
+export default function Signup({ back, switchTab }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+
+  async function signUp() {
+    try {
+      await createUserWithEmailAndPassword(auth, email, password);
+      switchTab("home");
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  return (
+    <div className="login">
+      <Header title="Create an account" onBack={back} />
+
+      <section className="card box">
+        <label>
+          Email
+          <input type="email" placeholder="you@email.com" onChange={(e) => setEmail(e.target.value)} />
+        </label>
+
+        <label>
+          Password
+          <input type="password" placeholder="At least 6 characters" onChange={(e) => setPassword(e.target.value)} />
+        </label>
+
+        {error && <p className="error">{error}</p>}
+
+        <button className="btn dark" onClick={signUp}>Create account</button>
+      </section>
+    </div>
+  );
+}

@@ -1,21 +1,12 @@
 import { useState } from "react";
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
+import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../firebase.js";
 import { Sprout } from "lucide-react";
 
-export default function Login({ switchTab }) {
+export default function Login({ switchTab, go }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-
-  async function signUp() {
-    try {
-      await createUserWithEmailAndPassword(auth, email, password);
-      switchTab("home");
-    } catch (err) {
-      setError(err.message);
-    }
-  }
 
   async function logIn() {
     try {
@@ -47,15 +38,14 @@ export default function Login({ switchTab }) {
           <input type="password" placeholder="Your password" onChange={(e) => setPassword(e.target.value)} />
         </label>
 
-        {error && <p className="login-error">{error}</p>}
+        {error && <p className="error">{error}</p>}
 
         <button className="btn dark" onClick={logIn}>Log in</button>
 
         <div className="or">or</div>
 
-        <button className="btn" onClick={signUp}>Create an account</button>
+        <button className="btn" onClick={() => go("signup")}>Create an account</button>
       </section>
-
     </div>
   );
 }
