@@ -77,7 +77,7 @@ export default function Home({ user, items, runningLow, go, switchTab, addToList
         ))}
       </section>
 
-      <div className="impact"><Sprout size={16} /> <b>{items.length || 0} items</b> saved from going bad this month</div>
+      <div className="impact"><Sprout size={16} /> <b>0 items</b> saved from going bad this month</div>
     </>
   );
 }

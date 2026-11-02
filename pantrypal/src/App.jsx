@@ -3,6 +3,11 @@ import * as data from "./data.js";
 import { TabBar } from "./components.jsx";
 import Home from "./screens/Home.jsx";
 import Login from "./screens/Login.jsx";
+import Scan from "./screens/Scan.jsx";
+import CreateAcc from "./screens/CreateAcc.jsx";
+import Pantry from "./screens/Pantry.jsx";
+import Recipes from "./screens/Recipes.jsx";
+import List from "./screens/List.jsx";
 
 const TAB_FOR = {
   home: "home", pantry: "pantry", item: "pantry", scan: "scan",
@@ -10,9 +15,15 @@ const TAB_FOR = {
 };
 
 const screens = {
-  home: Home,
-  login: Login,
-};
+    home: Home,
+    login: Login,
+    scan: Scan,
+    signup: CreateAcc,
+    pantry: Pantry,
+    recipes: Recipes,
+    list: List,
+  };
+
 
 let nextId = 100;
 

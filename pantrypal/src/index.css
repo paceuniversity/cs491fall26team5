@@ -28,7 +28,7 @@ button { background: none; border: none; cursor: pointer; padding: 0; text-align
 .phone {
   position: relative;
   width: 390px;
-  height: 844px;
+  height: min(844px, calc(100dvh - 48px));
   margin: 24px auto;
   background: var(--bg);
   border-radius: 32px;
@@ -204,3 +204,66 @@ label.btn { flex-direction: row; }
 label.list-row { flex-direction: row; cursor: pointer; font-size: 15px; font-weight: 400; }
 .done span:not(.muted) { text-decoration: line-through; color: #9aa59d; }
 .map { height: 80px; border-radius: 12px; background: repeating-linear-gradient(45deg, #eef2ec 0 12px, #e5ebe2 12px 24px); display: grid; place-items: center; color: var(--green); }
+
+
+
+
+.login {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-top: 40px;
+}
+.login .top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.login .or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: #999;
+}
+
+.login .or::before,
+.login .or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #ddd;
+}
+
+.login h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.login .top p {
+  margin: 0;
+  max-width: 260px;
+}
+
+.login h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.login .box {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.login label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
