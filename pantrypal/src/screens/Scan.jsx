@@ -4,6 +4,7 @@ import { Header } from '../components.jsx';
 
 export default function Scan({ back }) {
   const [photo, setPhoto] = useState(null);
+  const [mode, setMode] = useState('receipt');
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
@@ -21,6 +22,38 @@ export default function Scan({ back }) {
   return (
     <>
       <Header title="Scan a receipt" onBack={back} />
+
+      <div
+        style={{
+          display: 'flex',
+          gap: 4,
+          padding: 4,
+          marginBottom: 12,
+          background: '#fff',
+          border: '1px solid #e2e2dc',
+          borderRadius: 12,
+        }}
+      >
+        {['receipt', 'barcode'].map((m) => (
+          <button
+            key={m}
+            onClick={() => setMode(m)}
+            style={{
+              flex: 1,
+              padding: 9,
+              border: 'none',
+              borderRadius: 9,
+              cursor: 'pointer',
+              fontSize: 14,
+              fontWeight: 600,
+              background: mode === m ? '#478a5c' : 'transparent',
+              color: mode === m ? '#fff' : '#7a7a74',
+            }}
+          >
+            {m === 'receipt' ? 'Receipt' : 'Barcode (1 item)'}
+          </button>
+        ))}
+      </div>
 
       <div className="camera">
         {photo ? (
