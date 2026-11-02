@@ -1,36 +1,36 @@
 import { useState, useEffect } from 'react';
-import { Camera } from 'lucide-react';
+import { Camera, Image } from 'lucide-react';
 import { Header } from '../components.jsx';
 
 export default function Scan({ back }) {
   const [photo, setPhoto] = useState(null);
 
-  const takePhoto = (e) => {
+  const handleFileChange = (e) => {
     const file = e.target.files?.[0];
-    if (!file) return; 
+    if (!file) return;
     setPhoto(URL.createObjectURL(file));
+    e.target.value = '';
   };
 
   useEffect(() => {
     return () => {
-      if (photo) {
-        URL.revokeObjectURL(photo);
-      }
+      if (photo) URL.revokeObjectURL(photo);
     };
   }, [photo]);
 
   return (
     <>
       <Header title="Scan a receipt" onBack={back} />
+
       <div className="camera">
         {photo ? (
-          <img 
-            src={photo} 
-            alt="Receipt" 
-            style={{ width: '100%', height: '100%', objectFit: 'contain' }} 
+          <img
+            src={photo}
+            alt="Receipt"
+            style={{ width: '100%', height: '100%', objectFit: 'contain' }}
           />
         ) : (
-            <div
+          <div
             style={{
               width: '55%',
               height: '70%',
@@ -54,23 +54,27 @@ export default function Scan({ back }) {
                 }}
               />
             ))}
+          </div>
+        )}
       </div>
-    )}
-      </div>
+
       <p className="muted small center">
         Fit the whole receipt in the frame. Flat and well-lit works best.
       </p>
+
       <label className="btn dark">
         <Camera size={20} />
         {photo ? 'Retake photo' : 'Take photo'}
-        <input 
-          type="file" 
-          accept="image/*" 
-          capture="environment" 
-          hidden 
-          onChange={takePhoto} 
-        />
+        <input type="file" accept="image/*" capture="environment" hidden onChange={handleFileChange} />
       </label>
+
+      {!photo && (
+        <label className="btn">
+          <Image size={20} />
+          Upload from camera roll
+          <input type="file" accept="image/*" hidden onChange={handleFileChange} />
+        </label>
+      )}
     </>
   );
 }
