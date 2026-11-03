@@ -8,6 +8,7 @@ import CreateAcc from "./screens/CreateAcc.jsx";
 import Pantry from "./screens/Pantry.jsx";
 import Recipes from "./screens/Recipes.jsx";
 import List from "./screens/List.jsx";
+import { auth } from "./firebase.js";
 
 const TAB_FOR = {
   home: "home", pantry: "pantry", item: "pantry", scan: "scan",
@@ -55,7 +56,7 @@ export default function App() {
   const app = {
     params: screen.params || {},
     go, back, switchTab,
-    user: data.user, items, addItems, updateItem, removeItem,
+    user: { name: auth.currentUser?.displayName }, items, addItems, updateItem, removeItem,
     list, setList, addToList,
     allergies, setAllergies,
     recipes: data.recipes, runningLow: data.runningLow, scannedItems: data.scannedItems,

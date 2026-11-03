@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { createUserWithEmailAndPassword } from "firebase/auth";
+
 import { auth } from "../firebase.js";
 import { Header } from "../components.jsx";
+import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
 
 export default function Signup({ back, switchTab }) {
   const [email, setEmail] = useState("");
@@ -11,7 +12,7 @@ export default function Signup({ back, switchTab }) {
 
   async function signUp() {
     try {
-      await createUserWithEmailAndPassword(auth, email, password);
+      const result = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(result.user, { displayName: name });
       switchTab("home");
     } catch (err) {
