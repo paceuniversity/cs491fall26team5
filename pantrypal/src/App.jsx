@@ -1,4 +1,4 @@
-import { useState } from "react";
+
 import * as data from "./data.js";
 import { TabBar } from "./components.jsx";
 import Home from "./screens/Home.jsx";
@@ -10,7 +10,10 @@ import Recipes from "./screens/Recipes.jsx";
 import List from "./screens/List.jsx";
 import { auth } from "./firebase.js";
 import Review from "./screens/Review.jsx";
-
+import { useState, useEffect } from "react";
+import { onAuthStateChanged } from "firebase/auth";
+import { doc, getDoc, setDoc } from "firebase/firestore";
+import { db } from "./firebase.js";
 const TAB_FOR = {
   home: "home", pantry: "pantry", item: "pantry", scan: "scan",
   recipes: "recipes", recipe: "recipes", list: "list",
@@ -41,7 +44,20 @@ export default function App() {
   const [items, setItems] = useState(data.pantryItems);
   const [list, setList] = useState(data.shoppingList);
   const [allergies, setAllergies] = useState(["Peanuts"]);
+    const [loaded, setLoaded] = useState(false);
 
+  useEffect(() => {
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) return;
+      const saved = await getDoc(doc(db, "users", user.uid));
+      if (saved.exists()) setItems(saved.data().items);
+      setLoaded(true);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (loaded) setDoc(doc(db, "users", auth.currentUser.uid), { items });
+  }, [items]);
   const addItems = (newItems) => {
     const added = newItems.map((i) => ({ fresh: 100, ...i, id: nextId++ }));
     setItems([...items, ...added]);
