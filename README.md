@@ -1,7 +1,7 @@
 # TEAM 5
 
 ## App name:
-PantryPal
+🥕 PantryPal 🥕
 
 ## Team members:
 Daima, Prachi, Jared
