@@ -267,3 +267,21 @@ label.list-row { flex-direction: row; cursor: pointer; font-size: 15px; font-wei
   font-weight: 600;
 }
 
+
+
+.pantry {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pantry .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.pantry .header p {
+  margin-top: 6px;
+}
