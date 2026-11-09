@@ -1,11 +1,22 @@
 import { useState, useEffect } from 'react';
 import { Camera, Image, X } from 'lucide-react';
 import { Header } from '../components.jsx';
+import { readReceipt } from '../ai.js';
 
-export default function Scan({ back }) {
+export default function Scan({ back, go }) {
   const [photo, setPhoto] = useState(null);
   const [mode, setMode] = useState('receipt');
   const isReceipt = mode === 'receipt';
+  const [reading, setReading] = useState(false)
+
+const usePhoto = async () => {
+  setReading(true)
+  
+  const items = await readReceipt(photo)
+  
+  setReading(false)
+  go('review', { items })
+}
 
   useEffect(() => {
     return () => {
@@ -64,6 +75,12 @@ export default function Scan({ back }) {
           Upload from camera roll
           <input type="file" accept="image/*" hidden onChange={pickPhoto} />
         </label>
+      )}
+
+      {photo && isReceipt && (
+        <button className="btn" onClick={usePhoto} disabled={reading}>
+          {reading ? 'Reading your receipt…' : 'Use this photo'}
+        </button>
       )}
     </>
   );
