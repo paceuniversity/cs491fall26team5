@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Plus, ScanLine } from "lucide-react";
 import { Header, FoodIcon, DaysBadge } from "../components.jsx";
 
 export default function Pantry({ items }) {
@@ -20,7 +20,7 @@ export default function Pantry({ items }) {
         <Plus size={20} /> Add items
       </button>
       <button className="btn">
-        <Plus size={20} /> Remove items
+        <ScanLine size={20} /> Remove items
       </button>
     </div>
   );

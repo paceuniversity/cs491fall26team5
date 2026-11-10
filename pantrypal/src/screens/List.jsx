@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Plus, ScanLine } from "lucide-react";
 import { Header, FoodIcon, DaysBadge } from "../components.jsx";
 
 export default function List({ items }) {
@@ -11,7 +11,6 @@ export default function List({ items }) {
           <div key={item.id} className="row item-row">
             <FoodIcon name={item.name} />
             <span className="grow">{item.name}</span>
-            <DaysBadge days={item.days} />
           </div>
         ))}
       </section>
@@ -20,7 +19,7 @@ export default function List({ items }) {
         <Plus size={20} /> Add items
       </button>
       <button className="btn">
-        <Plus size={20} /> Remove items
+        <ScanLine size={20} /> Remove items
       </button>
     </div>
   );
