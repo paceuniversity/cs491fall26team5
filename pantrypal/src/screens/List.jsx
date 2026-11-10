@@ -19,6 +19,9 @@ export default function List({ items }) {
       <button className="btn dark">
         <Plus size={20} /> Add items
       </button>
+      <button className="btn">
+        <Plus size={20} /> Remove items
+      </button>
     </div>
   );
 }
