@@ -1,5 +1,52 @@
+import { Clock, UtensilsCrossed } from "lucide-react";
 import { Header } from "../components.jsx";
 
-export default function Recipes() {
-  return <Header title="Recipes" />;
+export default function Recipes({ recipes, items }) {
+  function have(name) {
+    return items.some((item) =>
+      item.name.toLowerCase().includes(name.toLowerCase())
+    );
+  }
+
+  return (
+    <>
+      <Header
+        title="What can I cook?"
+        subtitle="Based on what's in your pantry"
+      />
+
+      {recipes.map((recipe) => {
+        const missing = recipe.ingredients.filter((ing) => !have(ing.name));
+        const using = recipe.ingredients.length - missing.length;
+
+        return (
+          <article key={recipe.id} className="card recipe-card">
+            <div className="recipe-photo">
+              <UtensilsCrossed size={34} />
+            </div>
+
+            <div className="recipe-body">
+              <p className="bold">{recipe.title}</p>
+              <p className="muted small meta">
+                <Clock size={14} /> {recipe.minutes} min · uses {using} of your
+                items
+              </p>
+
+              <div className="chips">
+                {missing.length === 0 ? (
+                  <span className="pill small dark">You have everything</span>
+                ) : (
+                  missing.map((ing) => (
+                    <span key={ing.name} className="pill small">
+                      missing: {ing.name}
+                    </span>
+                  ))
+                )}
+              </div>
+            </div>
+          </article>
+        );
+      })}
+    </>
+  );
 }
