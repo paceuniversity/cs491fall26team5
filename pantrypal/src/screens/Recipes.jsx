@@ -3,10 +3,27 @@ import { Header } from "../components.jsx";
 
 export default function Recipes({ recipes, items }) {
   function have(name) {
-    return items.some((item) =>
-      item.name.toLowerCase().includes(name.toLowerCase())
-    );
+    const target = name.toLowerCase();
+    return items.some((item) => item.name.toLowerCase().includes(target));
   }
+
+  function soonest(recipe) {
+    let minDays = 999;
+
+    for (const ing of recipe.ingredients) {
+      const target = ing.name.toLowerCase();
+
+      for (const item of items) {
+        if (item.name.toLowerCase().includes(target) && item.days < minDays) {
+          minDays = item.days;
+        }
+      }
+    }
+
+    return minDays;
+  }
+
+  const sorted = [...recipes].sort((a, b) => soonest(a) - soonest(b));
 
   return (
     <>
@@ -15,7 +32,7 @@ export default function Recipes({ recipes, items }) {
         subtitle="Based on what's in your pantry"
       />
 
-      {recipes.map((recipe) => {
+      {sorted.map((recipe) => {
         const missing = recipe.ingredients.filter((ing) => !have(ing.name));
         const using = recipe.ingredients.length - missing.length;
 
@@ -33,6 +50,9 @@ export default function Recipes({ recipes, items }) {
               </p>
 
               <div className="chips">
+                {soonest(recipe) <= 3 && (
+                  <span className="pill small dark">Uses food expiring soon</span>
+                )}
                 {missing.length === 0 ? (
                   <span className="pill small dark">You have everything</span>
                 ) : (
