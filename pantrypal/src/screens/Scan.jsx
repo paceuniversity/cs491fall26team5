@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { Camera, Image, X } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { Image, X, RotateCcw } from 'lucide-react';
 import { Header } from '../components.jsx';
 import { readReceipt } from '../ai.js';
 
@@ -7,16 +7,22 @@ export default function Scan({ back, go }) {
   const [photo, setPhoto] = useState(null);
   const [mode, setMode] = useState('receipt');
   const isReceipt = mode === 'receipt';
-  const [reading, setReading] = useState(false)
+  const [reading, setReading] = useState(false);
 
-const usePhoto = async () => {
-  setReading(true)
-  
-  const items = await readReceipt(photo)
-  
-  setReading(false)
-  go('review', { items })
-}
+  const [stream, setStream] = useState(null);
+  const videoRef = useRef(null);
+  const fileRef = useRef(null);
+
+  const usePhoto = async () => {
+    setReading(true);
+    const items = await readReceipt(photo);
+    setReading(false);
+    go('review', { items });
+  };
+
+  useEffect(() => {
+    startCamera();
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -24,15 +30,63 @@ const usePhoto = async () => {
     };
   }, [photo]);
 
+
+  useEffect(() => {
+    if (stream && videoRef.current) videoRef.current.srcObject = stream;
+  }, [stream]);
+
+
+  useEffect(() => {
+    return () => {
+      if (stream) stream.getTracks().forEach((track) => track.stop());
+    };
+  }, [stream]);
+
+  async function startCamera() {
+    if (!navigator.mediaDevices) return;
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' },
+      });
+      setStream(s);
+    } catch {
+
+    }
+  }
+
+  function takePicture() {
+    if (!stream) {
+      fileRef.current.click();
+      return;
+    }
+    const video = videoRef.current;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    canvas.toBlob((blob) => {
+      setPhoto(URL.createObjectURL(blob));
+      setStream(null);
+    }, 'image/jpeg');
+  }
+
+  function retake() {
+    setPhoto(null);
+    startCamera();
+  }
+
   function pickPhoto(e) {
     const file = e.target.files[0];
-    if (file) setPhoto(URL.createObjectURL(file));
+    if (file) {
+      setPhoto(URL.createObjectURL(file));
+      setStream(null);
+    }
     e.target.value = '';
   }
 
   function changeMode(newMode) {
     setMode(newMode);
-    setPhoto(null);
+    if (photo) retake();
   }
 
   return (
@@ -44,16 +98,19 @@ const usePhoto = async () => {
         <button style={styles.tab(!isReceipt)} onClick={() => changeMode('barcode')}>Barcode (1 item)</button>
       </div>
 
-      <div className="camera" style={{ position: 'relative' }} >
+      <div className="camera" style={styles.box}>
         {photo ? (
-            <>
-          <img src={photo} alt="Your scan" style={styles.photo} />
-          <button style={styles.remove} onClick={() => setPhoto(null)} aria-label="Remove photo">
+          <>
+            <img src={photo} alt="Your scan" style={styles.fill} />
+            <button style={styles.remove} onClick={retake} aria-label="Remove photo">
               <X size={18} />
             </button>
           </>
         ) : (
-          <div style={isReceipt ? styles.receipt : styles.barcode} />
+          <>
+            {stream && <video ref={videoRef} autoPlay playsInline muted style={styles.fill} />}
+            <div style={isReceipt ? styles.receiptFrame : styles.barcodeFrame} />
+          </>
         )}
       </div>
 
@@ -63,37 +120,44 @@ const usePhoto = async () => {
           : 'Line up the barcode inside the frame.'}
       </p>
 
-      <label className="btn dark">
-        <Camera size={20} />
-        {photo ? 'Retake photo' : 'Take photo'}
-        <input type="file" accept="image/*" capture="environment" hidden onChange={pickPhoto} />
-      </label>
+      {photo ? (
+        <div style={styles.row}>
+          <button className="btn" onClick={retake}>
+            <RotateCcw size={18} /> Retake
+          </button>
+          {isReceipt && (
+            <button className="btn dark" onClick={usePhoto} disabled={reading}>
+              {reading ? 'Reading…' : 'Use this photo'}
+            </button>
+          )}
+        </div>
+      ) : (
+        <>
+          <div style={styles.shutterRow}>
+            <button style={styles.shutter} onClick={takePicture} aria-label="Take picture" />
+          </div>
 
-      {!photo && (
-        <label className="btn">
-          <Image size={20} />
-          Upload from camera roll
-          <input type="file" accept="image/*" hidden onChange={pickPhoto} />
-        </label>
+          <label className="btn">
+            <Image size={20} />
+            Upload from camera roll
+            <input type="file" accept="image/*" hidden onChange={pickPhoto} />
+          </label>
+        </>
       )}
 
-      {photo && isReceipt && (
-        <button className="btn" onClick={usePhoto} disabled={reading}>
-          {reading ? 'Reading your receipt…' : 'Use this photo'}
-        </button>
-      )}
+      <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={pickPhoto} />
     </>
   );
 }
 
 const styles = {
-    tabs: {
-        display: 'flex',
-        padding: 4,
-        marginBottom: 12,
-        background: '#fff',
-        borderRadius: 12,
-      },
+  tabs: {
+    display: 'flex',
+    padding: 4,
+    marginBottom: 12,
+    background: '#fff',
+    borderRadius: 12,
+  },
   tab: (active) => ({
     flex: 1,
     padding: 9,
@@ -103,10 +167,17 @@ const styles = {
     background: active ? '#478a5c' : 'transparent',
     color: active ? '#fff' : '#7a7a74',
   }),
-  photo: {
+  box: {
+    position: 'relative',
+    overflow: 'hidden',
+    background: '#1f2a24',
+  },
+  fill: {
+    position: 'absolute',
+    inset: 0,
     width: '100%',
     height: '100%',
-    objectFit: 'contain',
+    objectFit: 'cover',
   },
   remove: {
     position: 'absolute',
@@ -118,18 +189,36 @@ const styles = {
     background: 'rgba(0, 0, 0, 0.5)',
     color: '#fff',
   },
-  receipt: {
+  receiptFrame: {
+    position: 'relative',
     width: '55%',
     height: '70%',
-    background: '#fff',
-    border: '2px dashed #478a5c',
+    border: '2px dashed rgba(255, 255, 255, 0.8)',
     borderRadius: 6,
   },
-
-  barcode: {
+  barcodeFrame: {
+    position: 'relative',
     width: '70%',
     height: 100,
-    border: '2px dashed #478a5c',
+    border: '2px dashed rgba(255, 255, 255, 0.8)',
     borderRadius: 10,
+  },
+  shutterRow: {
+    display: 'flex',
+    justifyContent: 'center',
+    margin: '8px 0',
+  },
+  shutter: {
+    width: 70,
+    height: 70,
+    borderRadius: '50%',
+    background: '#fff',
+    border: '5px solid #478a5c',
+    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+    cursor: 'pointer',
+  },
+  row: {
+    display: 'flex',
+    gap: 10,
   },
 };
