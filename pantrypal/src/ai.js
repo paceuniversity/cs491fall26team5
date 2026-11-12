@@ -4,7 +4,7 @@ import { app } from "./firebase.js";
 const ai = getAI(app, { backend: new GoogleAIBackend() });
 
 const model = getGenerativeModel(ai, {
-  model: "gemini-3.8-flash",
+  model: "gemini-3.5-flash-lite",
   generationConfig: { responseMimeType: "application/json" },
 });
 
@@ -16,18 +16,27 @@ and how many days it usually lasts.
 Reply with only a JSON array like:
 [{"name": "Chicken breast", "place": "Fridge", "days": 3}]`;
 
-export async function readReceipt(photoUrl) {
-  const blob = await fetch(photoUrl).then((r) => r.blob());
+// Make photo smaller so it sends faster
+async function shrinkImage(photoUrl) {
+  const img = new Image();
+  img.src = photoUrl;
+  await img.decode();
 
-  const base64 = await new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onloadend = () => resolve(reader.result.split(",")[1]);
-    reader.readAsDataURL(blob);
-  });
+  const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = img.width * scale;
+  canvas.height = img.height * scale;
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+
+  return canvas.toDataURL("image/jpeg", 0.7).split(",")[1];
+}
+
+export async function readReceipt(photoUrl) {
+  const base64 = await shrinkImage(photoUrl);
 
   const result = await model.generateContent([
     prompt,
-    { type: "inlineData", inlineData: { data: base64, mimeType: blob.type || "image/jpeg" } },
+    { type: "inlineData", inlineData: { data: base64, mimeType: "image/jpeg" } },
   ]);
 
   return JSON.parse(result.response.text());

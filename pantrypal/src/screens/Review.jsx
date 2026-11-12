@@ -1,6 +1,7 @@
 import { useState } from 'react'; 
 import { Sparkles } from 'lucide-react'; 
-import { Header, FoodIcon } from '../components.jsx'; 
+import { Header, FoodIcon, daysLabel } from '../components.jsx';
+
 
 export default function Review({ params, back, addItems, switchTab }) { 
   const found = (params.items || []).filter((item) => item.name); 
@@ -27,7 +28,7 @@ export default function Review({ params, back, addItems, switchTab }) {
           <FoodIcon name={item.name} /> 
           <span className="grow"> 
             <span className="bold block">{item.name}</span> 
-            <span className="muted small block">{item.place} · lasts {item.lasts}</span> 
+            <span className="muted small block">{item.place} · lasts {daysLabel(item.days)}</span> 
           </span> 
         </label> 
       ))} 
