@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Image, X, RotateCcw } from 'lucide-react';
 import { Header } from '../components.jsx';
 import { readReceipt } from '../ai.js';
+import { BrowserMultiFormatReader } from '@zxing/browser';
 
 export default function Scan({ back, go }) {
   const [photo, setPhoto] = useState(null);
@@ -19,6 +20,32 @@ export default function Scan({ back, go }) {
     setReading(false);
     go('review', { items });
   };
+
+  const useBarcodePhoto = async () => {
+    try {
+      const reader = new BrowserMultiFormatReader();
+      const result = await reader.decodeFromImageUrl(photo);
+      await lookUpBarcode(result.getText());
+    } catch (err) {
+      console.log(err);
+      alert("We couldn't find a barcode in that photo. Try again closer up.");
+    }
+  };
+
+  async function lookUpBarcode(code) {
+    setReading(true);
+    try {
+      const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,brands`);
+      const data = await res.json();
+      const name = data.product?.product_name;
+      if (!name) alert("We couldn't find this product. You can type the name on the next screen.");
+      go('review', { items: [{ name: name || 'Unknown item', place: 'Fridge', days: 7 }] });
+    } catch (err) {
+      console.log(err);
+      alert("Couldn't look up that barcode. Check your internet and try again.");
+    }
+    setReading(false);
+  }
 
   useEffect(() => {
     startCamera();
@@ -125,11 +152,13 @@ export default function Scan({ back, go }) {
           <button className="btn" onClick={retake}>
             <RotateCcw size={18} /> Retake
           </button>
-          {isReceipt && (
-            <button className="btn dark" onClick={usePhoto} disabled={reading}>
-              {reading ? 'Reading…' : 'Use this photo'}
-            </button>
-          )}
+          <button
+            className="btn dark"
+            onClick={isReceipt ? useReceiptPhoto : useBarcodePhoto}
+            disabled={reading}
+          >
+            {reading ? 'Reading…' : 'Use this photo'}
+          </button>
         </div>
       ) : (
         <>
