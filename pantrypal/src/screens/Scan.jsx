@@ -1,84 +1,37 @@
 import { useState, useEffect, useRef } from 'react';
 import { Image, X, RotateCcw } from 'lucide-react';
+import { BrowserMultiFormatReader } from '@zxing/browser';
 import { Header } from '../components.jsx';
 import { readReceipt } from '../ai.js';
-import { BrowserMultiFormatReader } from '@zxing/browser';
 
 export default function Scan({ back, go }) {
   const [photo, setPhoto] = useState(null);
   const [mode, setMode] = useState('receipt');
-  const isReceipt = mode === 'receipt';
   const [reading, setReading] = useState(false);
-
   const [stream, setStream] = useState(null);
   const videoRef = useRef(null);
   const fileRef = useRef(null);
-
-  const usePhoto = async () => {
-    setReading(true);
-    const items = await readReceipt(photo);
-    setReading(false);
-    go('review', { items });
-  };
-
-  const useBarcodePhoto = async () => {
-    try {
-      const reader = new BrowserMultiFormatReader();
-      const result = await reader.decodeFromImageUrl(photo);
-      await lookUpBarcode(result.getText());
-    } catch (err) {
-      console.log(err);
-      alert("We couldn't find a barcode in that photo. Try again closer up.");
-    }
-  };
-
-  async function lookUpBarcode(code) {
-    setReading(true);
-    try {
-      const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,brands`);
-      const data = await res.json();
-      const name = data.product?.product_name;
-      if (!name) alert("We couldn't find this product. You can type the name on the next screen.");
-      go('review', { items: [{ name: name || 'Unknown item', place: 'Fridge', days: 7 }] });
-    } catch (err) {
-      console.log(err);
-      alert("Couldn't look up that barcode. Check your internet and try again.");
-    }
-    setReading(false);
-  }
+  const isReceipt = mode === 'receipt';
 
   useEffect(() => {
     startCamera();
   }, []);
 
   useEffect(() => {
-    return () => {
-      if (photo) URL.revokeObjectURL(photo);
-    };
-  }, [photo]);
-
-
-  useEffect(() => {
     if (stream && videoRef.current) videoRef.current.srcObject = stream;
   }, [stream]);
 
-
-  useEffect(() => {
-    return () => {
-      if (stream) stream.getTracks().forEach((track) => track.stop());
-    };
-  }, [stream]);
-
   async function startCamera() {
-    if (!navigator.mediaDevices) return;
     try {
-      const s = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' },
-      });
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
       setStream(s);
     } catch {
-
     }
+  }
+
+  function stopCamera() {
+    if (stream) stream.getTracks().forEach((track) => track.stop());
+    setStream(null);
   }
 
   function takePicture() {
@@ -91,10 +44,17 @@ export default function Scan({ back, go }) {
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     canvas.getContext('2d').drawImage(video, 0, 0);
-    canvas.toBlob((blob) => {
-      setPhoto(URL.createObjectURL(blob));
-      setStream(null);
-    }, 'image/jpeg');
+    canvas.toBlob((blob) => setPhoto(URL.createObjectURL(blob)), 'image/jpeg');
+    stopCamera();
+  }
+
+  function pickPhoto(e) {
+    const file = e.target.files[0];
+    if (file) {
+      setPhoto(URL.createObjectURL(file));
+      stopCamera();
+    }
+    e.target.value = '';
   }
 
   function retake() {
@@ -102,18 +62,24 @@ export default function Scan({ back, go }) {
     startCamera();
   }
 
-  function pickPhoto(e) {
-    const file = e.target.files[0];
-    if (file) {
-      setPhoto(URL.createObjectURL(file));
-      setStream(null);
+  async function usePhoto() {
+    setReading(true);
+    try {
+      if (isReceipt) {
+        const items = await readReceipt(photo);
+        go('review', { items });
+      } else {
+        const result = await new BrowserMultiFormatReader().decodeFromImageUrl(photo);
+        const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${result.getText()}.json`);
+        const data = await res.json();
+        const name = data.product?.product_name || 'Unknown item';
+        go('review', { items: [{ name, place: 'Fridge', days: 7 }] });
+      }
+    } catch (err) {
+      console.log(err);
+      alert("We couldn't read that. Try a clearer photo.");
     }
-    e.target.value = '';
-  }
-
-  function changeMode(newMode) {
-    setMode(newMode);
-    if (photo) retake();
+    setReading(false);
   }
 
   return (
@@ -121,11 +87,17 @@ export default function Scan({ back, go }) {
       <Header title={isReceipt ? 'Scan a receipt' : 'Scan a barcode'} onBack={back} />
 
       <div style={styles.tabs}>
-        <button style={styles.tab(isReceipt)} onClick={() => changeMode('receipt')}>Receipt</button>
-        <button style={styles.tab(!isReceipt)} onClick={() => changeMode('barcode')}>Barcode (1 item)</button>
+        <button style={styles.tab(isReceipt)} onClick={() => setMode('receipt')}>Receipt</button>
+        <button style={styles.tab(!isReceipt)} onClick={() => setMode('barcode')}>Barcode (1 item)</button>
       </div>
 
-      <div className="camera" style={styles.box}>
+      <div
+        className="camera"
+        style={{
+          ...styles.box,
+          ...(isReceipt && { height: 400, maxHeight: 'none', aspectRatio: 'auto', flexShrink: 0 }),
+        }}
+      >
         {photo ? (
           <>
             <img src={photo} alt="Your scan" style={styles.fill} />
@@ -135,7 +107,7 @@ export default function Scan({ back, go }) {
           </>
         ) : (
           <>
-            {stream && <video ref={videoRef} autoPlay playsInline muted style={styles.fill} />}
+            {stream && <video ref={videoRef} autoPlay playsInline muted style={{ ...styles.fill, transform: 'scaleX(-1)' }} />}
             <div style={isReceipt ? styles.receiptFrame : styles.barcodeFrame} />
           </>
         )}
@@ -152,25 +124,21 @@ export default function Scan({ back, go }) {
           <button className="btn" onClick={retake}>
             <RotateCcw size={18} /> Retake
           </button>
-          <button
-            className="btn dark"
-            onClick={isReceipt ? useReceiptPhoto : useBarcodePhoto}
-            disabled={reading}
-          >
+          <button className="btn dark" onClick={usePhoto} disabled={reading}>
             {reading ? 'Reading…' : 'Use this photo'}
           </button>
         </div>
       ) : (
         <>
           <div style={styles.shutterRow}>
+            <label style={styles.upload}>
+              <Image size={22} />
+              Upload
+              <input type="file" accept="image/*" hidden onChange={pickPhoto} />
+            </label>
             <button style={styles.shutter} onClick={takePicture} aria-label="Take picture" />
+            <div />
           </div>
-
-          <label className="btn">
-            <Image size={20} />
-            Upload from camera roll
-            <input type="file" accept="image/*" hidden onChange={pickPhoto} />
-          </label>
         </>
       )}
 
@@ -180,13 +148,7 @@ export default function Scan({ back, go }) {
 }
 
 const styles = {
-  tabs: {
-    display: 'flex',
-    padding: 4,
-    marginBottom: 12,
-    background: '#fff',
-    borderRadius: 12,
-  },
+  tabs: { display: 'flex', padding: 4, marginBottom: 12, background: '#fff', borderRadius: 12 },
   tab: (active) => ({
     flex: 1,
     padding: 9,
@@ -196,18 +158,8 @@ const styles = {
     background: active ? '#478a5c' : 'transparent',
     color: active ? '#fff' : '#7a7a74',
   }),
-  box: {
-    position: 'relative',
-    overflow: 'hidden',
-    background: '#1f2a24',
-  },
-  fill: {
-    position: 'absolute',
-    inset: 0,
-    width: '100%',
-    height: '100%',
-    objectFit: 'cover',
-  },
+  box: { position: 'relative', overflow: 'hidden', background: '#1f2a24' },
+  fill: { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' },
   remove: {
     position: 'absolute',
     top: 10,
@@ -220,8 +172,8 @@ const styles = {
   },
   receiptFrame: {
     position: 'relative',
-    width: '55%',
-    height: '70%',
+    width: '60%',
+    height: '85%',
     border: '2px dashed rgba(255, 255, 255, 0.8)',
     borderRadius: 6,
   },
@@ -233,8 +185,9 @@ const styles = {
     borderRadius: 10,
   },
   shutterRow: {
-    display: 'flex',
-    justifyContent: 'center',
+    display: 'grid',
+    gridTemplateColumns: '1fr auto 1fr',
+    alignItems: 'center',
     margin: '8px 0',
   },
   shutter: {
@@ -246,8 +199,16 @@ const styles = {
     boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
     cursor: 'pointer',
   },
-  row: {
+  row: { display: 'flex', gap: 10 },
+  upload: {
     display: 'flex',
-    gap: 10,
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 4,
+    justifySelf: 'center',
+    fontSize: 12,
+    fontWeight: 600,
+    color: '#478a5c',
+    cursor: 'pointer',
   },
 };

@@ -41,8 +41,8 @@ export default function App() {
   const back = () => setStack(stack.length > 1 ? stack.slice(0, -1) : [{ name: "home" }]);
   const switchTab = (name) => screens[name] && setStack([{ name }]);
 
-  const [items, setItems] = useState(data.pantryItems);
-  const [list, setList] = useState(data.shoppingList);
+  const [items, setItems] = useState([]);
+  const [list, setList] = useState([]);
   const [allergies, setAllergies] = useState(["Peanuts"]);
     const [loaded, setLoaded] = useState(false);
 
@@ -79,7 +79,7 @@ export default function App() {
     items, addItems, updateItem, removeItem,
     list, setList, addToList,
     allergies, setAllergies,
-    recipes: data.recipes, runningLow: data.runningLow, scannedItems: data.scannedItems,
+    recipes: data.recipes, runningLow: [], scannedItems: data.scannedItems,
   };
 
   const Screen = screens[screen.name];
