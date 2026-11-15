@@ -40,7 +40,14 @@ export const recipes = [
       { name: "Baby spinach", qty: 1, unit: "cup", have: true },
       { name: "Tortillas", qty: 2, unit: "", have: false, swap: "lettuce leaves (you have them) or pita" },
     ],
-    steps: ["Season and cook the chicken…", "Mix the yogurt sauce…"],
+    steps: [
+      "Slice the chicken breast into thin strips and season with salt, pepper and a pinch of paprika.",
+      "Cook the chicken in a pan with a little oil over medium heat for 6 to 7 minutes until cooked through.",
+      "Mix ½ cup Greek yogurt with a squeeze of lemon, salt and a little garlic to make the sauce.",
+      "Warm the tortillas in a dry pan for about 20 seconds on each side.",
+      "Spread the yogurt sauce on each tortilla, then add a handful of spinach and the chicken.",
+      "Roll up tightly, cut in half and serve.",
+    ],
   },
   {
     id: 2,
@@ -55,7 +62,14 @@ export const recipes = [
       { name: "Chicken breast", qty: 1, unit: "", have: true },
       { name: "Jasmine rice", qty: 1, unit: "cup", have: true },
     ],
-    steps: ["Cook the rice…", "Pan-fry the chicken with lemon…"],
+    steps: [
+      "Rinse 1 cup jasmine rice, then cook it with 1½ cups water on low heat for 15 minutes with the lid on.",
+      "Cut the chicken breast into bite-size pieces and season with salt, pepper and lemon zest.",
+      "Cook the chicken in a hot pan with oil for 6 to 8 minutes until golden.",
+      "Squeeze lemon juice over the chicken in the last minute of cooking.",
+      "Fluff the rice with a fork and divide it into bowls.",
+      "Add the chicken on top and pour any pan juices over it.",
+    ],
   },
   {
     id: 3,
@@ -68,7 +82,13 @@ export const recipes = [
     vegetarian: true,
     small: true,
     ingredients: [{ name: "Lettuce", qty: 1, unit: "head", have: true }],
-    steps: ["Wash and chop the lettuce…", "Toss with dressing…"],
+    steps: [
+      "Wash the lettuce leaves in cold water and dry them well.",
+      "Tear or chop the lettuce into bite-size pieces.",
+      "Whisk 2 tbsp olive oil, 1 tbsp lemon juice or vinegar, salt and pepper for the dressing.",
+      "Toss the lettuce with the dressing right before eating so it stays crisp.",
+      "Add any extra veggies you have, like cucumber or tomato.",
+    ],
   },
 ];
 
