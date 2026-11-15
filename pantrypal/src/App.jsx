@@ -7,6 +7,7 @@ import Scan from "./screens/Scan.jsx";
 import CreateAcc from "./screens/CreateAcc.jsx";
 import Pantry from "./screens/Pantry.jsx";
 import Recipes from "./screens/Recipes.jsx";
+import RecipeDetail from "./screens/RecipeDetail.jsx";
 import List from "./screens/List.jsx";
 import { auth } from "./firebase.js";
 import Review from "./screens/Review.jsx";
@@ -26,6 +27,7 @@ const screens = {
     signup: CreateAcc,
     pantry: Pantry,
     recipes: Recipes,
+    recipe: RecipeDetail,
     list: List,
     review: Review,
     

@@ -1,7 +1,7 @@
 import { Clock, UtensilsCrossed } from "lucide-react";
 import { Header } from "../components.jsx";
 
-export default function Recipes({ recipes, items }) {
+export default function Recipes({ recipes, items, go }) {
   function have(name) {
     const target = name.toLowerCase();
     return items.some((item) => item.name.toLowerCase().includes(target));
@@ -37,7 +37,7 @@ export default function Recipes({ recipes, items }) {
         const using = recipe.ingredients.length - missing.length;
 
         return (
-          <article key={recipe.id} className="card recipe-card">
+          <article key={recipe.id} className="card recipe-card" onClick={() => go("recipe", { id: recipe.id })}>
             <div className="recipe-photo">
               <UtensilsCrossed size={34} />
             </div>
