@@ -1,29 +1,33 @@
-import { Clock, UtensilsCrossed } from "lucide-react";
+import { useState, useEffect } from "react";
 import { Header } from "../components.jsx";
+import { findRecipes } from "../mealdb.js";
 
-export default function Recipes({ recipes, items, go }) {
-  function have(name) {
-    const target = name.toLowerCase();
-    return items.some((item) => item.name.toLowerCase().includes(target));
-  }
+export default function Recipes({ items }) {
+  const [recipes, setRecipes] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  function soonest(recipe) {
-    let minDays = 999;
+  useEffect(() => {
+    let isMounted = true;
+    setIsLoading(true);
 
-    for (const ing of recipe.ingredients) {
-      const target = ing.name.toLowerCase();
+    findRecipes(items)
+      .then((results) => {
+        if (isMounted) setRecipes(results);
+      })
+      .catch(() => {
+        if (isMounted) setRecipes([]);
+      })
+      .finally(() => {
+        if (isMounted) setIsLoading(false);
+      });
 
-      for (const item of items) {
-        if (item.name.toLowerCase().includes(target) && item.days < minDays) {
-          minDays = item.days;
-        }
-      }
-    }
+    return () => {
+      isMounted = false;
+    };
+  }, [items]);
 
-    return minDays;
-  }
-
-  const sorted = [...recipes].sort((a, b) => soonest(a) - soonest(b));
+  const hasRecipes = !isLoading && recipes.length > 0;
+  const isEmpty = !isLoading && recipes.length === 0;
 
   return (
     <>
@@ -32,41 +36,33 @@ export default function Recipes({ recipes, items, go }) {
         subtitle="Based on what's in your pantry"
       />
 
-      {sorted.map((recipe) => {
-        const missing = recipe.ingredients.filter((ing) => !have(ing.name));
-        const using = recipe.ingredients.length - missing.length;
+      {isLoading && <p className="muted small">Finding recipes…</p>}
 
-        return (
-          <article key={recipe.id} className="card recipe-card" onClick={() => go("recipe", { id: recipe.id })}>
+      {isEmpty && (
+        <p className="muted small">No recipes found for your pantry yet.</p>
+      )}
+
+      {hasRecipes &&
+        recipes.map((recipe) => (
+          <article key={recipe.id} className="card recipe-card">
             <div className="recipe-photo">
-              <UtensilsCrossed size={34} />
+              <img src={recipe.photo} alt={recipe.title} />
             </div>
 
             <div className="recipe-body">
               <p className="bold">{recipe.title}</p>
-              <p className="muted small meta">
-                <Clock size={14} /> {recipe.minutes} min · uses {using} of your
-                items
-              </p>
+              <p className="muted small meta">uses your {recipe.uses}</p>
 
-              <div className="chips">
-                {soonest(recipe) <= 3 && (
-                  <span className="pill small dark">Uses food expiring soon</span>
-                )}
-                {missing.length === 0 ? (
-                  <span className="pill small dark">You have everything</span>
-                ) : (
-                  missing.map((ing) => (
-                    <span key={ing.name} className="pill small">
-                      missing: {ing.name}
-                    </span>
-                  ))
-                )}
-              </div>
+              {recipe.days <= 3 && (
+                <div className="chips">
+                  <span className="pill small dark">
+                    Uses food expiring soon
+                  </span>
+                </div>
+              )}
             </div>
           </article>
-        );
-      })}
+        ))}
     </>
   );
 }
