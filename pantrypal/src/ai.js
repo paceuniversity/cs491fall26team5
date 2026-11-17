@@ -41,3 +41,20 @@ export async function readReceipt(photoUrl) {
 
   return JSON.parse(result.response.text());
 }
+
+const itemPrompt = `This is a photo of one food item. Tell me what it is.
+Guess where it's stored (Fridge, Freezer, Pantry, or Counter)
+and how many days it usually lasts.
+Reply with only JSON like:
+{"name": "Greek yogurt", "place": "Fridge", "days": 10}`;
+
+export async function readItem(photoUrl) {
+  const base64 = await shrinkImage(photoUrl);
+
+  const result = await model.generateContent([
+    itemPrompt,
+    { type: "inlineData", inlineData: { data: base64, mimeType: "image/jpeg" } },
+  ]);
+
+  return JSON.parse(result.response.text());
+}
