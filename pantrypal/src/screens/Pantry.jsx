@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { Header, FoodIcon, DaysBadge } from '../components.jsx';
 
-export default function Pantry({ items, addItems }) {
-  const [open, setOpen] = useState(false);
+export default function Pantry({ items, addItems, params }) {
+  const [open, setOpen] = useState(params.add || false);
   const [name, setName] = useState('');
   const [place, setPlace] = useState('Fridge');
   const [date, setDate] = useState('');

@@ -16,8 +16,7 @@ export default function Home({ user, items, runningLow, go, switchTab, addToList
   const expiringSoon = [...items].sort((a, b) => a.days - b.days).slice(0, 3);
 
   const addManually = () => {
-    const [item] = addItems([{ name: "New item", place: "Fridge", days: 7 }]);
-    go("item", { id: item.id });
+    go("pantry", { add: true });
   };
 
   const addRunningLow = (name) => {
