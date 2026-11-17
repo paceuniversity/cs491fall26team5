@@ -1,4 +1,3 @@
-
 import * as data from "./data.js";
 import { TabBar } from "./components.jsx";
 import Home from "./screens/Home.jsx";
@@ -30,11 +29,14 @@ const screens = {
     recipe: RecipeDetail,
     list: List,
     review: Review,
-    
   };
 
 
 let nextId = 100;
+
+function newId() {
+  return Date.now() + "-" + Math.random().toString(36).slice(2);
+}
 
 export default function App() {
   const [stack, setStack] = useState([{ name: "login" }]);
@@ -52,7 +54,7 @@ export default function App() {
     onAuthStateChanged(auth, async (user) => {
       if (!user) return;
       const saved = await getDoc(doc(db, "users", user.uid));
-      if (saved.exists()) setItems(saved.data().items);
+      if (saved.exists()) setItems((saved.data().items || []).map((i) => ({ ...i, id: newId() })));
       setLoaded(true);
     });
   }, []);
@@ -61,14 +63,14 @@ export default function App() {
     if (loaded) setDoc(doc(db, "users", auth.currentUser.uid), { items });
   }, [items]);
   const addItems = (newItems) => {
-    const added = newItems.map((i) => ({ fresh: 100, ...i, id: nextId++ }));
+    const added = newItems.map((i) => ({ fresh: 100, ...i, id: newId() }));
     setItems([...items, ...added]);
     return added;
   };
   const updateItem = (id, changes) =>
     setItems(items.map((i) => (i.id === id ? { ...i, ...changes } : i)));
   const removeItem = (id) => setItems(items.filter((i) => i.id !== id));
-
+  const removeItems = (ids) => setItems(items.filter((i) => !ids.includes(i.id)));
   const addToList = (name, note = "", section = "mine") => {
     if (list.some((i) => i.name === name && !i.done)) return;
     setList((current) => [...current, { id: nextId++, name, note, section, done: false }]);
@@ -78,7 +80,7 @@ export default function App() {
     params: screen.params || {},
     go, back, switchTab,
     user: { name: auth.currentUser?.displayName || auth.currentUser?.email?.split("@")[0] || "there" },
-    items, addItems, updateItem, removeItem,
+    items, addItems, updateItem, removeItem, removeItems,
     list, setList, addToList,
     allergies, setAllergies,
     recipes: data.recipes, runningLow: [], scannedItems: data.scannedItems,
