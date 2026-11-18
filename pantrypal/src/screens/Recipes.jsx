@@ -1,33 +1,30 @@
-import { useState, useEffect } from "react";
-import { Header } from "../components.jsx";
-import { findRecipes } from "../mealdb.js";
+import { useState, useEffect } from 'react';
+import { Header } from '../components.jsx';
+import { findRecipes } from '../mealdb.js';
 
-export default function Recipes({ items }) {
+export default function Recipes({ items, go }) {
   const [recipes, setRecipes] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let isMounted = true;
-    setIsLoading(true);
+    let active = true;
+    setLoading(true);
 
     findRecipes(items)
-      .then((results) => {
-        if (isMounted) setRecipes(results);
+      .then((res) => {
+        if (active) setRecipes(res);
       })
       .catch(() => {
-        if (isMounted) setRecipes([]);
+        if (active) setRecipes([]);
       })
       .finally(() => {
-        if (isMounted) setIsLoading(false);
+        if (active) setLoading(false);
       });
 
     return () => {
-      isMounted = false;
+      active = false;
     };
   }, [items]);
-
-  const hasRecipes = !isLoading && recipes.length > 0;
-  const isEmpty = !isLoading && recipes.length === 0;
 
   return (
     <>
@@ -36,15 +33,19 @@ export default function Recipes({ items }) {
         subtitle="Based on what's in your pantry"
       />
 
-      {isLoading && <p className="muted small">Finding recipes…</p>}
+      {loading && <p className="muted small">Finding recipes…</p>}
 
-      {isEmpty && (
+      {!loading && recipes.length === 0 && (
         <p className="muted small">No recipes found for your pantry yet.</p>
       )}
 
-      {hasRecipes &&
+      {!loading &&
         recipes.map((recipe) => (
-          <article key={recipe.id} className="card recipe-card">
+          <article
+            key={recipe.id}
+            className="card recipe-card"
+            onClick={() => go('recipe', { id: recipe.id })}
+          >
             <div className="recipe-photo">
               <img src={recipe.photo} alt={recipe.title} />
             </div>
