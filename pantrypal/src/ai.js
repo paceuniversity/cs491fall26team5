@@ -48,11 +48,15 @@ and how many days it usually lasts.
 Reply with only JSON like:
 {"name": "Greek yogurt", "place": "Fridge", "days": 10}`;
 
-export async function readItem(photoUrl) {
+export async function readItem(photoUrl, barcodeName) {
   const base64 = await shrinkImage(photoUrl);
+  let text = itemPrompt;
+  if (barcodeName) {
+    text += `\nThe barcode says this is "${barcodeName}". If the photo shows something else, use what you see.`;
+  }
 
   const result = await model.generateContent([
-    itemPrompt,
+    text,
     { type: "inlineData", inlineData: { data: base64, mimeType: "image/jpeg" } },
   ]);
 
