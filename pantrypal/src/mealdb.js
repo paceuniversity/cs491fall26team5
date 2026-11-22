@@ -57,7 +57,7 @@ export async function getRecipe(id) {
   }
 
   const steps = meal.strInstructions
-    .split(/\r?\n/)
+    .split('\n')
     .map((line) => line.trim())
     .filter((line) => line.length > 3 && !/^step \d+$/i.test(line));
 
