@@ -8,8 +8,9 @@ import Pantry from "./screens/Pantry.jsx";
 import Recipes from "./screens/Recipes.jsx";
 import RecipeDetail from "./screens/RecipeDetail.jsx";
 import List from "./screens/List.jsx";
-import { auth } from "./firebase.js";
+import Settings from "./screens/Settings.jsx";
 import Review from "./screens/Review.jsx";
+import { auth } from "./firebase.js";
 import { useState, useEffect } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc, setDoc } from "firebase/firestore";
@@ -29,6 +30,7 @@ const screens = {
     recipe: RecipeDetail,
     list: List,
     review: Review,
+    settings: Settings,
   };
 
 
