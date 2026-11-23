@@ -28,15 +28,20 @@ export default function Login({ switchTab, go }) {
       </div>
 
       <section className="card box">
+        <form onSubmit={(e) => { e.preventDefault(); logIn()}}>
         <label>
           Email
           <input type="email" placeholder="you@email.com" onChange={(e) => setEmail(e.target.value)} />
         </label>
+        </form>
 
+
+        <form onSubmit={(e) => { e.preventDefault(); logIn()}}>
         <label>
           Password
           <input type="password" placeholder="Your password" onChange={(e) => setPassword(e.target.value)} />
         </label>
+        </form>
 
         {error && <p className="error">{error}</p>}
 
