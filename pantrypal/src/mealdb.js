@@ -7,6 +7,11 @@ async function fetchMealsByIngredient(ingredient) {
   return data.meals || [];
 }
 
+function namesToTry(name) {
+  const words = name.toLowerCase().split(',')[0].trim().split(' ');
+  return [words.join('_'), words.slice(1).join('_'), ...words].filter(Boolean);
+}
+
 export async function findRecipes(pantryItems) {
   const expiringSoon = [...pantryItems]
     .sort((a, b) => a.days - b.days)
@@ -16,11 +21,10 @@ export async function findRecipes(pantryItems) {
   const seenIds = new Set();
 
   for (const item of expiringSoon) {
-    const cleanName = item.name.toLowerCase().split(',')[0];
-    let meals = await fetchMealsByIngredient(cleanName.replaceAll(' ', '_'));
-
-    if (meals.length === 0) {
-      meals = await fetchMealsByIngredient(cleanName.split(' ')[0]);
+    let meals = [];
+    for (const name of namesToTry(item.name)) {
+      meals = await fetchMealsByIngredient(name);
+      if (meals.length > 0) break;
     }
 
     for (const meal of meals.slice(0, 3)) {
