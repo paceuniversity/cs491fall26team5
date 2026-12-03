@@ -41,7 +41,7 @@ export default function RecipeDetail({ items, params, back, addToList }) {
   }
 
   const missing = recipe.ingredients.filter((ing) => !inPantry(ing.name));
-
+  const missingNames = missing.map((ing) => ing.name).join(', ');
   const addMissing = () => {
     missing.forEach((ing) => addToList(ing.name, recipe.title, 'recipes'));
     setAdded(true);
@@ -56,6 +56,7 @@ export default function RecipeDetail({ items, params, back, addToList }) {
       </div>
 
       <p className="section-title">INGREDIENTS</p>
+      {missing.length > 0 && <p className="muted small">Missing: {missingNames}</p>}
       {recipe.ingredients.map((ing) => (
         <div key={ing.name} className="row">
           {inPantry(ing.name) ? <Check size={16} /> : <span className="pill small">missing</span>}
