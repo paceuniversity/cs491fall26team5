@@ -31,17 +31,6 @@ async function shrinkImage(photoUrl) {
   return canvas.toDataURL("image/jpeg", 0.7).split(",")[1];
 }
 
-export async function readReceipt(photoUrl) {
-  const base64 = await shrinkImage(photoUrl);
-
-  const result = await model.generateContent([
-    prompt,
-    { type: "inlineData", inlineData: { data: base64, mimeType: "image/jpeg" } },
-  ]);
-
-  return JSON.parse(result.response.text());
-}
-
 const itemPrompt = `This is a photo of one food item. Tell me what it is.
 Guess where it's stored (Fridge, Freezer, Pantry, or Counter)
 and how many days it usually lasts.
@@ -62,3 +51,16 @@ export async function readItem(photoUrl, barcodeName) {
 
   return JSON.parse(result.response.text());
 }
+
+
+export async function readReceipt(photoUrl) {
+  const base64 = await shrinkImage(photoUrl);
+
+  const result = await model.generateContent([
+    prompt,
+    { type: "inlineData", inlineData: { data: base64, mimeType: "image/jpeg" } },
+  ]);
+
+  return JSON.parse(result.response.text());
+}
+
