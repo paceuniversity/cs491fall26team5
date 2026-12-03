@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Plus, X, Trash2, ScanBarcode, Camera, CalendarDays, Image } from 'lucide-react';
+import { Plus, X, Trash2, Pencil, ScanBarcode, Camera, CalendarDays, Image } from 'lucide-react';
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import { Header, FoodIcon, DaysBadge } from '../components.jsx';
 import { readItem } from '../ai.js';
@@ -16,19 +16,19 @@ function niceDate(date) {
   });
 }
 
-export default function Pantry({ items, addItems, removeItems, params }) {
+export default function Pantry({ items, addItems, updateItem, removeItem, params }) {
   const [open, setOpen] = useState(params.add || false);
   const [name, setName] = useState('');
   const [place, setPlace] = useState('Fridge');
   const [date, setDate] = useState('');
   const [busy, setBusy] = useState('');
+  const [editing, setEditing] = useState(null);
 
   const [stream, setStream] = useState(null);
   const videoRef = useRef(null);
   const fileRef = useRef(null);
 
-  const [selecting, setSelecting] = useState(false);
-  const [selected, setSelected] = useState([]);
+  const [menuItem, setMenuItem] = useState(null);
 
   useEffect(() => {
     if (stream && videoRef.current) videoRef.current.srcObject = stream;
@@ -46,11 +46,24 @@ export default function Pantry({ items, addItems, removeItems, params }) {
     setPlace('Fridge');
     setDate('');
     setBusy('');
+    setEditing(null);
+  }
+
+  function openEdit(item) {
+    setEditing(item.id);
+    setName(item.name);
+    setPlace(item.place || 'Fridge');
+    setDate(dateIn(item.days));
+    setOpen(true);
   }
 
   function save() {
     const days = Math.ceil((new Date(date) - new Date()) / 86400000);
-    addItems([{ name, place, days }]);
+    if (editing) {
+      updateItem(editing, { name, place, days });
+    } else {
+      addItems([{ name, place, days }]);
+    }
     close();
   }
 
@@ -117,50 +130,29 @@ export default function Pantry({ items, addItems, removeItems, params }) {
     setBusy('');
   }
 
-  function toggle(id) {
-    if (selected.includes(id)) {
-      setSelected(selected.filter((x) => x !== id));
-    } else {
-      setSelected([...selected, id]);
-    }
+  function editFromMenu() {
+    const item = menuItem;
+    setMenuItem(null);
+    openEdit(item);
   }
 
-  function toggleSelecting() {
-    setSelecting(!selecting);
-    setSelected([]);
-  }
-
-  function deleteSelected() {
-    removeItems(selected);
-    setSelected([]);
-    setSelecting(false);
+  function deleteFromMenu() {
+    removeItem(menuItem.id);
+    setMenuItem(null);
   }
 
   return (
     <div className="pantry">
-      <Header
-        title="My pantry"
-        subtitle={`${items.length} items`}
-        right={
-          items.length > 0 && (
-            <button className="link" onClick={toggleSelecting}>
-              {selecting ? 'Cancel' : 'Select'}
-            </button>
-          )
-        }
-      />
+      <Header title="My pantry" subtitle={`${items.length} items`} />
 
       <section className="card">
         {items.map((item) => (
           <div
             key={item.id}
             className="row item-row"
-            onClick={() => selecting && toggle(item.id)}
-            style={{ cursor: selecting ? 'pointer' : 'default' }}
+            onClick={() => setMenuItem(item)}
+            style={{ cursor: 'pointer' }}
           >
-            {selecting && (
-              <input type="checkbox" checked={selected.includes(item.id)} readOnly />
-            )}
             <FoodIcon name={item.name} />
             <span className="grow">{item.name}</span>
             <DaysBadge days={item.days} />
@@ -168,32 +160,41 @@ export default function Pantry({ items, addItems, removeItems, params }) {
         ))}
       </section>
 
-      {selecting ? (
-        <button
-          className="btn"
-          style={styles.delete}
-          onClick={deleteSelected}
-          disabled={selected.length === 0}
-        >
-          <Trash2 size={20} /> Delete {selected.length > 0 && `(${selected.length})`}
-        </button>
-      ) : (
-        <button className="btn dark" onClick={() => setOpen(true)}>
-          <Plus size={20} /> Add items
-        </button>
+      <button className="btn dark" onClick={() => setOpen(true)}>
+        <Plus size={20} /> Add items
+      </button>
+
+      {menuItem && (
+        <div style={styles.overlay} onClick={() => setMenuItem(null)}>
+          <div className="card" style={styles.popup} onClick={(e) => e.stopPropagation()}>
+            <div style={styles.top}>
+              <h2 style={{ margin: 0 }}>{menuItem.name}</h2>
+              <button style={styles.close} onClick={() => setMenuItem(null)} aria-label="Close">
+                <X size={20} />
+              </button>
+            </div>
+
+            <button className="btn" onClick={editFromMenu}>
+              <Pencil size={18} /> Edit item
+            </button>
+            <button className="btn" style={styles.delete} onClick={deleteFromMenu}>
+              <Trash2 size={18} /> Delete item
+            </button>
+          </div>
+        </div>
       )}
 
       {open && (
         <div style={styles.overlay} onClick={close}>
           <div className="card" style={styles.popup} onClick={(e) => e.stopPropagation()}>
             <div style={styles.top}>
-              <h2 style={{ margin: 0 }}>Add an item</h2>
+              <h2 style={{ margin: 0 }}>{editing ? 'Edit item' : 'Add an item'}</h2>
               <button style={styles.close} onClick={close} aria-label="Close">
                 <X size={20} />
               </button>
             </div>
 
-            {stream ? (
+            {editing ? null : stream ? (
               <>
                 <div style={styles.cameraBox}>
                   <video ref={videoRef} autoPlay playsInline muted style={styles.video} />
@@ -225,7 +226,7 @@ export default function Pantry({ items, addItems, removeItems, params }) {
             <input ref={fileRef} type="file" accept="image/*" hidden onChange={fromPhoto} />
 
             <p className="muted small" style={{ margin: 0, textAlign: 'center' }}>
-              {busy || (stream ? 'Point the camera at one item' : 'or type it in')}
+              {busy || (stream ? 'Point the camera at one item' : editing ? '' : 'or type it in')}
             </p>
 
             <input placeholder="Item name" value={name} onChange={(e) => setName(e.target.value)} />
@@ -253,7 +254,7 @@ export default function Pantry({ items, addItems, removeItems, params }) {
             </div>
 
             <button className="btn dark" onClick={save} disabled={!name || !date || busy}>
-              Add to pantry
+              {editing ? 'Save changes' : 'Add to pantry'}
             </button>
           </div>
         </div>
