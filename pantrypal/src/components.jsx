@@ -51,9 +51,14 @@ export function Toggle({ on, onChange, label }) {
 }
 
 export function daysLabel(days) {
+  if (days < 0) return "expired";
+  if (days === 0) return "today";
   if (days === 1) return "1 day";
   if (days < 7) return `${days} days`;
-  if (days < 30) return `${Math.round(days / 7)} wks`;
+  if (days < 30) {
+    const weeks = Math.round(days / 7);
+    return weeks === 1 ? "1 wk" : `${weeks} wks`;
+  }
   if (days < 365) return `${Math.round(days / 30)} mo`;
   return `${Math.round(days / 365)} yr`;
 }

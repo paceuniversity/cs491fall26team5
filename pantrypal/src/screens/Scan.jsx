@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Image, X, RotateCcw } from 'lucide-react';
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import { Header } from '../components.jsx';
-import { readReceipt } from '../ai.js';
+import { readReceipt, readItem } from '../ai.js';
 
 export default function Scan({ back, go }) {
   const [photo, setPhoto] = useState(null);
@@ -69,11 +69,21 @@ export default function Scan({ back, go }) {
         const items = await readReceipt(photo);
         go('review', { items });
       } else {
-        const result = await new BrowserMultiFormatReader().decodeFromImageUrl(photo);
-        const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${result.getText()}.json`);
-        const data = await res.json();
-        const name = data.product?.product_name || 'Unknown item';
-        go('review', { items: [{ name, place: 'Fridge', days: 7 }] });
+        let barcodeName = null;
+        try {
+          const result = await new BrowserMultiFormatReader().decodeFromImageUrl(photo);
+          const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${result.getText()}.json`);
+          const data = await res.json();
+          barcodeName = data.product?.product_name;
+        } catch {}
+
+        try {
+          const item = await readItem(photo, barcodeName);
+          go('review', { items: [item] });
+        } catch {
+          if (!barcodeName) throw new Error('Nothing found');
+          go('review', { items: [{ name: barcodeName, place: 'Fridge', days: 7 }] });
+        }
       }
     } catch (err) {
       console.log(err);
