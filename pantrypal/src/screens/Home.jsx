@@ -9,12 +9,15 @@ function greeting() {
   return "Good evening";
 }
 
-export default function Home({ user, items, runningLow, go, switchTab, addToList, addItems }) {
+export default function Home({ user, items, runningLow, rescued, go, switchTab, addToList, addItems }) {
   const [search, setSearch] = useState("");
   const [focused, setFocused] = useState(false);
   const [added, setAdded] = useState([]);
 
   const expiringSoon = [...items].sort((a, b) => a.days - b.days).slice(0, 3);
+  const thisWeek = items.filter((i) => i.days >= 0 && i.days <= 7).length;
+  const month = new Date().toISOString().slice(0, 7);
+  const savedCount = rescued.filter((date) => date.slice(0, 7) === month).length;
 
   const matches = search
     ? items.filter((i) => i.name.toLowerCase().includes(search.toLowerCase())).slice(0, 5)
@@ -31,12 +34,17 @@ export default function Home({ user, items, runningLow, go, switchTab, addToList
 
   return (
     <>
-      <header className="header">
+      <header style={styles.banner}>
         <div className="grow">
-          <p className="muted small">{greeting()}</p>
-          <h1>Hi, {user.name}</h1>
+          <p style={styles.bannerSmall}>{greeting()}</p>
+          <h1 style={styles.bannerTitle}>Hi, {user.name}</h1>
+          <p style={styles.bannerNote}>
+            {thisWeek === 0
+              ? "Nothing expires this week 🎉"
+              : `${thisWeek} ${thisWeek === 1 ? "item expires" : "items expire"} this week`}
+          </p>
         </div>
-        <button className="avatar" onClick={() => go("settings")} aria-label="Settings">{user.name[0]}</button>
+        <button style={styles.avatar} onClick={() => go("settings")} aria-label="Settings">{user.name[0]}</button>
       </header>
 
       <div style={styles.searchWrap}>
@@ -113,12 +121,55 @@ export default function Home({ user, items, runningLow, go, switchTab, addToList
         ))}
       </section>
 
-      <div className="impact"><Sprout size={16} /> <b>0 items</b> saved from going bad this month</div>
+      <div className="impact">
+        <Sprout size={16} /> <b>{savedCount} {savedCount === 1 ? "item" : "items"}</b> saved from going bad this month
+        {savedCount > 0 && " 🎉"}
+      </div>
     </>
   );
 }
 
 const styles = {
+  banner: {
+    display: "flex",
+    alignItems: "flex-start",
+    gap: 12,
+    padding: "20px 20px 22px",
+    borderRadius: 20,
+    background: "linear-gradient(135deg, #478a5c, #6fb582)",
+    color: "#fff",
+    boxShadow: "0 8px 20px rgba(71, 138, 92, 0.25)",
+  },
+  bannerSmall: { margin: 0, fontSize: 14, opacity: 0.85 },
+  bannerTitle: { margin: "2px 0 8px", color: "#fff" },
+  bannerNote: {
+    display: "inline-block",
+    margin: 0,
+    padding: "4px 10px",
+    borderRadius: 20,
+    background: "rgba(255, 255, 255, 0.2)",
+    fontSize: 14,
+    fontWeight: 600,
+  },
+    avatar: {
+    width: 42,
+    height: 42,
+    borderRadius: "50%",
+    border: "2px solid rgba(255, 255, 255, 0.6)",
+    background: "rgba(255, 255, 255, 0.2)",
+    color: "#fff",
+    fontSize: 18,
+    fontWeight: 700,
+    fontFamily: "inherit",
+    cursor: "pointer",
+    flexShrink: 0,
+    padding: 0,
+    display: "grid",
+    placeItems: "center",
+    textTransform: "uppercase",
+  },
+
+  
   searchWrap: { position: "relative" },
   dropdown: {
     position: "absolute",

@@ -50,20 +50,24 @@ export default function App() {
   const [items, setItems] = useState([]);
   const [list, setList] = useState([]);
   const [allergies, setAllergies] = useState(["Peanuts"]);
-    const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [rescued, setRescued] = useState([]);
 
   useEffect(() => {
     onAuthStateChanged(auth, async (user) => {
       if (!user) return;
       const saved = await getDoc(doc(db, "users", user.uid));
-      if (saved.exists()) setItems((saved.data().items || []).map((i) => ({ ...i, id: newId() })));
+      if (saved.exists()) {
+        setItems((saved.data().items || []).map((i) => ({ ...i, id: newId() })));
+        setRescued(saved.data().rescued || []);
+      }
       setLoaded(true);
     });
   }, []);
 
   useEffect(() => {
-    if (loaded) setDoc(doc(db, "users", auth.currentUser.uid), { items });
-  }, [items]);
+    if (loaded) setDoc(doc(db, "users", auth.currentUser.uid), { items, rescued });
+  }, [items, rescued]);
   const addItems = (newItems) => {
     const added = newItems.map((i) => ({ fresh: 100, ...i, id: newId() }));
     setItems([...items, ...added]);
@@ -73,6 +77,11 @@ export default function App() {
     setItems(items.map((i) => (i.id === id ? { ...i, ...changes } : i)));
   const removeItem = (id) => setItems(items.filter((i) => i.id !== id));
   const removeItems = (ids) => setItems(items.filter((i) => !ids.includes(i.id)));
+  const markUsed = (id) => {
+    const item = items.find((i) => i.id === id);
+    setItems(items.filter((i) => i.id !== id));
+    if (item.days >= 0) setRescued([...rescued, new Date().toISOString()]);
+  };
   const addToList = (name, note = "", section = "mine") => {
     if (list.some((i) => i.name === name && !i.done)) return;
     setList((current) => [...current, { id: nextId++, name, note, section, done: false }]);
@@ -82,7 +91,7 @@ export default function App() {
     params: screen.params || {},
     go, back, switchTab,
     user: { name: auth.currentUser?.displayName || auth.currentUser?.email?.split("@")[0] || "there" },
-    items, addItems, updateItem, removeItem, removeItems,
+    items, addItems, updateItem, removeItem, removeItems, markUsed, rescued,
     list, setList, addToList,
     allergies, setAllergies,
     recipes: data.recipes, runningLow: [], scannedItems: data.scannedItems,
