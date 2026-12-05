@@ -10,6 +10,8 @@ export default function Recipes({ items, go, params }) {
     : items;
   const [recipes, setRecipes] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [cuisine, setCuisine] = useState('');
+  const cuisines = ['American', 'Italian', 'Mexican', 'Indian', 'Chinese', 'Japanese', 'Thai', 'French'];
 
   useEffect(() => {
     let active = true;
@@ -40,6 +42,14 @@ export default function Recipes({ items, go, params }) {
         title="What can I cook?"
         subtitle={subtitle}
       />
+
+      <div className="chips">
+        {cuisines.map((c) => (
+          <button key={c} className={c === cuisine ? 'pill small dark' : 'pill small'} onClick={() => setCuisine(c)}>
+            {c}
+          </button>
+        ))}
+      </div>
 
       {loading && <p className="muted small">Finding recipes…</p>}
 
