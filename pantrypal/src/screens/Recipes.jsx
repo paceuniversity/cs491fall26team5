@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { Header } from '../components.jsx';
 import { findRecipes } from '../mealdb.js';
 
-export default function Recipes({ items, go }) {
+export default function Recipes({ items, go, params }) {
+  const toUse = params.item ? items.filter((i) => i.name === params.item) : items;
   const [recipes, setRecipes] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -10,7 +11,7 @@ export default function Recipes({ items, go }) {
     let active = true;
     setLoading(true);
 
-    findRecipes(items)
+    findRecipes(toUse)
       .then((res) => {
         if (active) setRecipes(res);
       })
@@ -24,13 +25,16 @@ export default function Recipes({ items, go }) {
     return () => {
       active = false;
     };
-  }, [items]);
+  }, [items, params.item]);
+
+  let subtitle = "Based on what's in your pantry";
+  if (params.item) subtitle = `Recipes with ${params.item}`;
 
   return (
     <>
       <Header
         title="What can I cook?"
-        subtitle="Based on what's in your pantry"
+        subtitle={subtitle}
       />
 
       {loading && <p className="muted small">Finding recipes…</p>}
