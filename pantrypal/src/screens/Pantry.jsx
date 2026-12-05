@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Plus, X, Trash2, Pencil, ScanBarcode, Camera, CalendarDays, Image } from 'lucide-react';
+import { Plus, X, Trash2, Pencil, ScanBarcode, Camera, CalendarDays, Image, ChefHat } from 'lucide-react';
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import { Header, FoodIcon, DaysBadge } from '../components.jsx';
 import { readItem } from '../ai.js';
@@ -16,7 +16,7 @@ function niceDate(date) {
   });
 }
 
-export default function Pantry({ items, addItems, updateItem, removeItem, params }) {
+export default function Pantry({ items, addItems, updateItem, removeItem, params, go }) {
   const [open, setOpen] = useState(params.add || false);
   const [name, setName] = useState('');
   const [place, setPlace] = useState('Fridge');
@@ -130,6 +130,10 @@ export default function Pantry({ items, addItems, updateItem, removeItem, params
     setBusy('');
   }
 
+  function cookWith() {
+    go('recipes', { item: menuItem.name });
+  }
+
   function editFromMenu() {
     const item = menuItem;
     setMenuItem(null);
@@ -174,6 +178,9 @@ export default function Pantry({ items, addItems, updateItem, removeItem, params
               </button>
             </div>
 
+            <button className="btn" onClick={cookWith}>
+              <ChefHat size={18} /> Cook with this
+            </button>
             <button className="btn" onClick={editFromMenu}>
               <Pencil size={18} /> Edit item
             </button>
