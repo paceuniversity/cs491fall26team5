@@ -28,7 +28,7 @@ export default function Pantry({ items, addItems, updateItem, removeItem, addToL
   const videoRef = useRef(null);
   const fileRef = useRef(null);
 
-  const [menuItem, setMenuItem] = useState(null);
+    const [menuItem, setMenuItem] = useState(items.find((i) => i.id === params.menu) || null);
   const [search, setSearch] = useState(params.search || '');
   const [addedToList, setAddedToList] = useState(false);
 
@@ -148,7 +148,7 @@ export default function Pantry({ items, addItems, updateItem, removeItem, addToL
   function cookFromMenu() {
     const item = menuItem;
     closeMenu();
-    go('recipes', { ingredient: item.name });
+    go('recipes', { item: item.name });
   }
 
   function listFromMenu() {

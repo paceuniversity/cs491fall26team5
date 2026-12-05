@@ -3,7 +3,11 @@ import { Header } from '../components.jsx';
 import { findRecipes } from '../mealdb.js';
 
 export default function Recipes({ items, go, params }) {
-  const toUse = params.item ? items.filter((i) => i.name === params.item) : items;
+  const toUse = params.item
+    ? items.filter((i) => i.name === params.item)
+    : params.names
+    ? items.filter((i) => params.names.includes(i.name))
+    : items;
   const [recipes, setRecipes] = useState([]);
   const [loading, setLoading] = useState(true);
 
