@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Plus, X, Trash2, Pencil, ScanBarcode, Camera, CalendarDays, Image, ChefHat } from 'lucide-react';
+import { Plus, X, Trash2, Pencil, ScanBarcode, Camera, CalendarDays, Image, Search, ChefHat, ShoppingCart } from 'lucide-react';
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import { Header, FoodIcon, DaysBadge } from '../components.jsx';
 import { readItem } from '../ai.js';
@@ -16,7 +16,7 @@ function niceDate(date) {
   });
 }
 
-export default function Pantry({ items, addItems, updateItem, removeItem, params, go }) {
+export default function Pantry({ items, addItems, updateItem, removeItem, addToList, go, params }) {
   const [open, setOpen] = useState(params.add || false);
   const [name, setName] = useState('');
   const [place, setPlace] = useState('Fridge');
@@ -29,6 +29,10 @@ export default function Pantry({ items, addItems, updateItem, removeItem, params
   const fileRef = useRef(null);
 
   const [menuItem, setMenuItem] = useState(null);
+  const [search, setSearch] = useState(params.search || '');
+  const [addedToList, setAddedToList] = useState(false);
+
+  const shown = items.filter((item) => item.name.toLowerCase().includes(search.toLowerCase()));
 
   useEffect(() => {
     if (stream && videoRef.current) videoRef.current.srcObject = stream;
@@ -130,27 +134,57 @@ export default function Pantry({ items, addItems, updateItem, removeItem, params
     setBusy('');
   }
 
-  function cookWith() {
-    go('recipes', { item: menuItem.name });
-  }
-
   function editFromMenu() {
     const item = menuItem;
-    setMenuItem(null);
+    closeMenu();
     openEdit(item);
   }
 
   function deleteFromMenu() {
     removeItem(menuItem.id);
+    closeMenu();
+  }
+
+  function cookFromMenu() {
+    const item = menuItem;
+    closeMenu();
+    go('recipes', { ingredient: item.name });
+  }
+
+  function listFromMenu() {
+    addToList(menuItem.name, '', 'mine');
+    setAddedToList(true);
+  }
+
+  function closeMenu() {
     setMenuItem(null);
+    setAddedToList(false);
   }
 
   return (
     <div className="pantry">
       <Header title="My pantry" subtitle={`${items.length} items`} />
 
+      <div style={styles.searchBox}>
+        <Search size={18} color="#999" />
+        <input
+          style={styles.searchInput}
+          placeholder="Search your pantry…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        {search && (
+          <button style={styles.close} onClick={() => setSearch('')} aria-label="Clear search">
+            <X size={16} />
+          </button>
+        )}
+      </div>
+
       <section className="card">
-        {items.map((item) => (
+        {search && shown.length === 0 && (
+          <p className="muted small" style={{ margin: 0 }}>No items match "{search}".</p>
+        )}
+        {shown.map((item) => (
           <div
             key={item.id}
             className="row item-row"
@@ -169,20 +203,23 @@ export default function Pantry({ items, addItems, updateItem, removeItem, params
       </button>
 
       {menuItem && (
-        <div style={styles.overlay} onClick={() => setMenuItem(null)}>
+        <div style={styles.overlay} onClick={closeMenu}>
           <div className="card" style={styles.popup} onClick={(e) => e.stopPropagation()}>
             <div style={styles.top}>
               <h2 style={{ margin: 0 }}>{menuItem.name}</h2>
-              <button style={styles.close} onClick={() => setMenuItem(null)} aria-label="Close">
+              <button style={styles.close} onClick={closeMenu} aria-label="Close">
                 <X size={20} />
               </button>
             </div>
 
-            <button className="btn" onClick={cookWith}>
-              <ChefHat size={18} /> Cook with this
-            </button>
             <button className="btn" onClick={editFromMenu}>
               <Pencil size={18} /> Edit item
+            </button>
+            <button className="btn" onClick={cookFromMenu}>
+              <ChefHat size={18} /> Cook with this
+            </button>
+            <button className="btn" onClick={listFromMenu} disabled={addedToList}>
+              <ShoppingCart size={18} /> {addedToList ? 'Added to shopping list ✓' : 'Add to shopping list'}
             </button>
             <button className="btn" style={styles.delete} onClick={deleteFromMenu}>
               <Trash2 size={18} /> Delete item
@@ -271,6 +308,24 @@ export default function Pantry({ items, addItems, updateItem, removeItem, params
 }
 
 const styles = {
+  searchBox: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+    padding: '0 14px',
+    border: '1px solid #ddd',
+    borderRadius: 12,
+    background: '#fff',
+  },
+  searchInput: {
+    flex: 1,
+    border: 'none',
+    outline: 'none',
+    background: 'none',
+    padding: '12px 0',
+    fontSize: 15,
+    fontFamily: 'inherit',
+  },
   delete: { color: '#c0392b', borderColor: '#c0392b' },
   overlay: {
     position: 'fixed',
