@@ -41,7 +41,11 @@ function newId() {
 }
 
 export default function App() {
-  const [stack, setStack] = useState([{ name: "login" }]);
+  const lastPage = JSON.parse(localStorage.getItem("page"));
+  const [stack, setStack] = useState(lastPage || [{ name: "login" }]);
+  useEffect(() => {
+    localStorage.setItem("page", JSON.stringify(stack));
+  }, [stack]);
   const screen = stack[stack.length - 1];
   const go = (name, params = {}) => screens[name] && setStack([...stack, { name, params }]);
   const back = () => setStack(stack.length > 1 ? stack.slice(0, -1) : [{ name: "home" }]);
@@ -56,7 +60,10 @@ export default function App() {
 
   useEffect(() => {
     onAuthStateChanged(auth, async (user) => {
-      if (!user) return;
+      if (!user) {
+        setStack([{ name: "login" }]);
+        return;
+      }
       setUserName(user.displayName || user.email.split("@")[0]);
       const saved = await getDoc(doc(db, "users", user.uid));
       if (saved.exists()) {
