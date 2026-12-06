@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Header } from '../components.jsx';
-import { findRecipes } from '../mealdb.js';
+import { findRecipes, getCuisineIds } from '../mealdb.js';
 
 export default function Recipes({ items, go, params }) {
   const toUse = params.item
@@ -10,14 +10,15 @@ export default function Recipes({ items, go, params }) {
     : items;
   const [recipes, setRecipes] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [cuisine, setCuisine] = useState('');
-  const cuisines = ['American', 'Italian', 'Mexican', 'Indian', 'Chinese', 'Japanese', 'Thai', 'French'];
+  const [cuisine, setCuisine] = useState('All');
+  const [cuisineIds, setCuisineIds] = useState(null);
+  const cuisines = ['All', 'American', 'Italian', 'Mexican', 'Indian', 'Chinese', 'Japanese', 'Thai', 'French'];
 
   useEffect(() => {
     let active = true;
     setLoading(true);
 
-    findRecipes(toUse)
+    findRecipes(toUse, cuisineIds)
       .then((res) => {
         if (active) setRecipes(res);
       })
@@ -31,10 +32,20 @@ export default function Recipes({ items, go, params }) {
     return () => {
       active = false;
     };
-  }, [items, params.item]);
+  }, [items, params.item, cuisineIds]);
+
+  useEffect(() => {
+    if (cuisine === 'All') {
+      setCuisineIds(null);
+      return;
+    }
+    getCuisineIds(cuisine).then(setCuisineIds);
+  }, [cuisine]);
 
   let subtitle = "Based on what's in your pantry";
   if (params.item) subtitle = `Recipes with ${params.item}`;
+  let emptyText = 'No recipes found for your pantry yet.';
+  if (cuisine !== 'All') emptyText = `No ${cuisine} recipes with your pantry yet.`;
 
   return (
     <>
@@ -54,7 +65,7 @@ export default function Recipes({ items, go, params }) {
       {loading && <p className="muted small">Finding recipes…</p>}
 
       {!loading && recipes.length === 0 && (
-        <p className="muted small">No recipes found for your pantry yet.</p>
+        <p className="muted small">{emptyText}</p>
       )}
 
       {!loading &&
