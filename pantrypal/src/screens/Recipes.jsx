@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Globe, ChevronDown, Check } from 'lucide-react';
 import { Header } from '../components.jsx';
 import { findRecipes, getCuisineIds } from '../mealdb.js';
 
@@ -12,6 +13,7 @@ export default function Recipes({ items, go, params }) {
   const [loading, setLoading] = useState(true);
   const [cuisine, setCuisine] = useState('All');
   const [cuisineIds, setCuisineIds] = useState(null);
+  const [showCuisines, setShowCuisines] = useState(false);
   const cuisines = ['All', 'American', 'Italian', 'Mexican', 'Indian', 'Chinese', 'Japanese', 'Thai', 'French'];
 
   useEffect(() => {
@@ -42,6 +44,11 @@ export default function Recipes({ items, go, params }) {
     getCuisineIds(cuisine).then(setCuisineIds);
   }, [cuisine]);
 
+  function pickCuisine(c) {
+    setCuisine(c);
+    setShowCuisines(false);
+  }
+
   let subtitle = "Based on what's in your pantry";
   if (params.item) subtitle = `Recipes with ${params.item}`;
   let emptyText = 'No recipes found for your pantry yet.';
@@ -55,11 +62,9 @@ export default function Recipes({ items, go, params }) {
       />
 
       <div className="chips">
-        {cuisines.map((c) => (
-          <button key={c} className={c === cuisine ? 'pill small dark' : 'pill small'} onClick={() => setCuisine(c)}>
-            {c}
-          </button>
-        ))}
+        <button className="pill dark" style={styles.pill} onClick={() => setShowCuisines(true)}>
+          <Globe size={14} /> {cuisine === 'All' ? 'Cuisine' : cuisine} <ChevronDown size={14} />
+        </button>
       </div>
 
       {loading && <p className="muted small">Finding recipes…</p>}
@@ -93,6 +98,56 @@ export default function Recipes({ items, go, params }) {
             </div>
           </article>
         ))}
+
+      {showCuisines && (
+        <div style={styles.overlay} onClick={() => setShowCuisines(false)}>
+          <div className="card" style={styles.sheet} onClick={(e) => e.stopPropagation()}>
+            <h2>Cuisine</h2>
+            {cuisines.map((c) => (
+              <button key={c} style={c === cuisine ? styles.picked : styles.option} onClick={() => pickCuisine(c)}>
+                {c}
+                {c === cuisine && <Check size={18} />}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </>
   );
 }
+
+const option = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  padding: '12px 14px',
+  border: 'none',
+  borderRadius: 12,
+  background: 'none',
+  fontSize: 15,
+  fontFamily: 'inherit',
+  cursor: 'pointer',
+};
+
+const styles = {
+  pill: { display: 'inline-flex', alignItems: 'center', gap: 6 },
+  overlay: {
+    position: 'absolute',
+    inset: 0,
+    background: 'rgba(0, 0, 0, 0.4)',
+    display: 'flex',
+    alignItems: 'flex-end',
+    zIndex: 100,
+  },
+  sheet: {
+    width: '100%',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 4,
+    padding: 20,
+    borderRadius: '20px 20px 0 0',
+    animation: 'slideUp 0.25s ease-out',
+  },
+  option,
+  picked: { ...option, background: 'var(--green-soft)', color: 'var(--green)', fontWeight: 600 },
+};
