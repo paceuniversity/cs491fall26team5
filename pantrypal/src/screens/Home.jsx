@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ScanLine, Plus, Sprout, X, Check, Pencil, ChefHat, ShoppingCart, Trash2, Search } from "lucide-react";
-import { DaysBadge, FoodIcon } from "../components.jsx";
+import { DaysBadge, FoodIcon, Avatar } from "../components.jsx";
 
 const LEVELS = [
   { id: "full", label: "Full" },
@@ -101,7 +101,7 @@ export default function Home({ user, items, list = [], rescued, go, switchTab, a
               : `${thisWeek} ${thisWeek === 1 ? "item expires" : "items expire"} this week`}
           </p>
         </div>
-        <button style={styles.avatar} onClick={() => go("settings")} aria-label="Settings">{user.name[0]}</button>
+        <button style={styles.avatar} onClick={() => go("settings")} aria-label="Settings"><Avatar user={user} /></button>
       </header>
 
       <div style={styles.searchWrap}>

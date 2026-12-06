@@ -1,9 +1,11 @@
-import { useState } from "react";
-import { ChevronLeft, ChevronRight, UserRound, KeyRound, LogOut, Check } from "lucide-react";
-import { updateProfile, updatePassword, reauthenticateWithCredential, EmailAuthProvider, signOut } from "firebase/auth";
+import { useState, useRef } from "react";
+import { ChevronLeft, ChevronRight, UserRound, KeyRound, LogOut, Check, Camera } from "lucide-react";
+import { Avatar } from "../components.jsx";
+import { updateProfile, updatePassword, reauthenticateWithCredential, EmailAuthProvider, signOut, sendPasswordResetEmail } from "firebase/auth";
 import { auth } from "../firebase.js";
 
-export default function Settings({ user, setUserName, switchTab }) {
+export default function Settings({ user, setUserName, setAvatar, switchTab }) {
+  const fileRef = useRef(null);
 
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -38,6 +40,35 @@ export default function Settings({ user, setUserName, switchTab }) {
     await signOut(auth);
     setConfirmLogout(false);
     switchTab("login");
+  }
+
+  function pickIcon(icon) {
+    setAvatar(icon);
+    setMessage("Profile picture updated");
+  }
+
+  async function uploadPhoto(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const img = new Image();
+    img.src = URL.createObjectURL(file);
+    await img.decode();
+
+    const size = Math.min(img.width, img.height);
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 128;
+    canvas.getContext("2d").drawImage(img, (img.width - size) / 2, (img.height - size) / 2, size, size, 0, 0, 128, 128);
+
+    setAvatar(canvas.toDataURL("image/jpeg", 0.8));
+    setMessage("Profile picture updated");
+  }
+
+  async function forgotPassword() {
+    await sendPasswordResetEmail(auth, email);
+    setMessage(`We sent a reset link to ${email}`);
+    setEditing("");
   }
 
   async function saveName() {
@@ -86,7 +117,7 @@ export default function Settings({ user, setUserName, switchTab }) {
       {!editing && (
         <>
           <section className="card" style={styles.profile}>
-            <div className="avatar big" style={styles.avatar}>{user.name[0]}</div>
+            <div className="avatar big" style={styles.avatar}><Avatar user={user} /></div>
             <div className="grow">
               <p style={styles.profileName}>{user.name}</p>
               <p className="muted small" style={styles.ellipsis}>{email}</p>
@@ -98,6 +129,24 @@ export default function Settings({ user, setUserName, switchTab }) {
               <Check size={16} /> {message}
             </div>
           )}
+
+          <p className="section-title">PROFILE PICTURE</p>
+          <section className="card">
+            <div style={styles.icons}>
+              {ICONS.map((icon) => (
+                <button key={icon} style={user.avatar === icon ? styles.iconPicked : styles.icon} onClick={() => pickIcon(icon)}>
+                  {icon}
+                </button>
+              ))}
+            </div>
+            <div className="two-up">
+              <button className="btn" style={styles.nowrap} onClick={() => fileRef.current.click()}>
+                <Camera size={18} /> Upload photo
+              </button>
+              <button className="btn" style={styles.nowrap} onClick={() => pickIcon("")}>Use my initial</button>
+            </div>
+            <input ref={fileRef} type="file" accept="image/*" hidden onChange={uploadPhoto} />
+          </section>
 
           <p className="section-title">ACCOUNT</p>
           <section className="card" style={styles.group}>
@@ -158,6 +207,7 @@ export default function Settings({ user, setUserName, switchTab }) {
               autoFocus
             />
           </label>
+          <button className="link" style={{ alignSelf: "flex-start" }} onClick={forgotPassword}>Forgot password?</button>
           <label>
             New password
             <input
@@ -196,7 +246,26 @@ export default function Settings({ user, setUserName, switchTab }) {
   );
 }
 
+const ICONS = ["🥑", "🍋", "🍳", "🥕", "🍓", "🧀", "🌮", "🍩"];
+
+const icon = {
+  aspectRatio: "1",
+  display: "grid",
+  placeItems: "center",
+  padding: 0,
+  borderRadius: "50%",
+  border: "1.5px solid var(--line)",
+  background: "#fff",
+  fontSize: 20,
+  lineHeight: 1,
+  cursor: "pointer",
+};
+
 const styles = {
+  icons: { display: "grid", gridTemplateColumns: "repeat(8, 1fr)", gap: 6 },
+  nowrap: { whiteSpace: "nowrap" },
+  icon,
+  iconPicked: { ...icon, borderColor: "var(--green)", background: "var(--green-soft)" },
   profile: { flexDirection: "row", alignItems: "center", gap: 14, padding: 18 },
   avatar: { textTransform: "uppercase" },
   profileName: { fontSize: 17, fontWeight: 700, textTransform: "capitalize" },

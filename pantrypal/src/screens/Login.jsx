@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { signInWithEmailAndPassword, sendPasswordResetEmail } from "firebase/auth";
 import { auth } from "../firebase.js";
 import { Sprout } from "lucide-react";
 
@@ -7,6 +7,7 @@ export default function Login({ switchTab, go }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
 
   async function logIn() {
     try {
@@ -14,6 +15,21 @@ export default function Login({ switchTab, go }) {
       switchTab("home");
     } catch (err) {
       setError(err.message);
+    }
+  }
+
+  async function forgotPassword() {
+    setError("");
+    setMessage("");
+    if (!email) {
+      setError("Type your email first, then tap Forgot password.");
+      return;
+    }
+    try {
+      await sendPasswordResetEmail(auth, email);
+      setMessage(`We sent a reset link to ${email}.`);
+    } catch {
+      setError("Couldn't send the email. Check the address and try again.");
     }
   }
 
@@ -43,7 +59,10 @@ export default function Login({ switchTab, go }) {
         </label>
         </form>
 
+        <button className="link" style={{ alignSelf: "flex-end" }} onClick={forgotPassword}>Forgot password?</button>
+
         {error && <p className="error">{error}</p>}
+        {message && <p className="muted small">{message}</p>}
 
         <button className="btn dark" onClick={logIn}>Log in</button>
 
