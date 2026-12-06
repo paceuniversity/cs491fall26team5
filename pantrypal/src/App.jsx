@@ -34,8 +34,6 @@ const screens = {
   };
 
 
-let nextId = 100;
-
 function newId() {
   return Date.now() + "-" + Math.random().toString(36).slice(2);
 }
@@ -58,25 +56,30 @@ export default function App() {
   const [rescued, setRescued] = useState([]);
   const [userName, setUserName] = useState("");
 
-  useEffect(() => {
+    useEffect(() => {
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
         setStack([{ name: "login" }]);
         return;
       }
       setUserName(user.displayName || user.email.split("@")[0]);
+      setStack((current) => (current[0].name === "login" ? [{ name: "home" }] : current));
       const saved = await getDoc(doc(db, "users", user.uid));
       if (saved.exists()) {
         setItems((saved.data().items || []).map((i) => ({ ...i, id: newId() })));
         setRescued(saved.data().rescued || []);
+        setList(saved.data().list || []);
       }
       setLoaded(true);
     });
   }, []);
 
   useEffect(() => {
-    if (loaded) setDoc(doc(db, "users", auth.currentUser.uid), { items, rescued });
-  }, [items, rescued]);
+    if (loaded) {
+      setDoc(doc(db, "users", auth.currentUser.uid), { items, rescued, list })
+        .catch((err) => console.log("Save failed:", err));
+    }
+  }, [items, rescued, list]);
   const addItems = (newItems) => {
     const added = newItems.map((i) => ({ fresh: 100, ...i, id: newId() }));
     setItems([...items, ...added]);
@@ -93,7 +96,7 @@ export default function App() {
   };
   const addToList = (name, note = "", section = "mine") => {
     if (list.some((i) => i.name === name && !i.done)) return;
-    setList((current) => [...current, { id: nextId++, name, note, section, done: false }]);
+    setList((current) => [...current, { id: newId(), name, note, section, done: false }]);
   };
 
   const app = {

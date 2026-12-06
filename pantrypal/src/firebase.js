@@ -1,7 +1,7 @@
 import { initializeApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { initializeFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCLU7djHCpXkUEOBonhpMk0JK66Jh7SLB0",
@@ -9,7 +9,7 @@ const firebaseConfig = {
   projectId: "pantrypal-22931",
   storageBucket: "pantrypal-22931.firebasestorage.app",
   messagingSenderId: "1006942185514",
-  appId: "1:1006942185514:web:1cc132a51f49d65953bb53"
+  appId: "1:1006942185514:web:1cc132a51f49d65953bb53",
 };
 
 export const app = initializeApp(firebaseConfig);
@@ -24,4 +24,6 @@ initializeAppCheck(app, {
 });
 
 export const auth = getAuth(app);
-export const db = getFirestore(app);
+export const db = initializeFirestore(app, { ignoreUndefinedProperties: true });
+
+

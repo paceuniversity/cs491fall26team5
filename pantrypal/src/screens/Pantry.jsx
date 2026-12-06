@@ -10,11 +10,36 @@ function dateIn(days) {
 
 function niceDate(date) {
   return new Date(date + 'T00:00').toLocaleDateString('en-US', {
-    month: 'short',
+    weekday: 'long',
+    month: 'long',
     day: 'numeric',
-    year: 'numeric',
   });
 }
+
+function monthShort(date) {
+  return new Date(date + 'T00:00').toLocaleDateString('en-US', { month: 'short' }).toUpperCase();
+}
+
+function dayNumber(date) {
+  return new Date(date + 'T00:00').getDate();
+}
+
+function daysLeftText(date) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const days = Math.round((new Date(date + 'T00:00') - today) / 86400000);
+  if (days < 0) return `Expired ${-days} ${days === -1 ? 'day' : 'days'} ago`;
+  if (days === 0) return 'Expires today';
+  if (days === 1) return 'Expires tomorrow';
+  return `Expires in ${days} days`;
+}
+
+const QUICK_DATES = [
+  { label: '3 days', days: 3 },
+  { label: '1 week', days: 7 },
+  { label: '2 weeks', days: 14 },
+  { label: '1 month', days: 30 },
+];
 
 const PLACES = ['Fridge', 'Freezer', 'Pantry', 'Counter'];
 
@@ -42,7 +67,6 @@ export default function Pantry({ items, addItems, updateItem, removeItem, markUs
 
   const [menuItem, setMenuItem] = useState(items.find((i) => i.id === params.menu) || null);
   const [search, setSearch] = useState(params.search || '');
-  const [addedToList, setAddedToList] = useState(false);
   const [leaving, setLeaving] = useState(null);
   const [toast, setToast] = useState('');
 
@@ -51,6 +75,11 @@ export default function Pantry({ items, addItems, updateItem, removeItem, markUs
   useEffect(() => {
     if (stream && videoRef.current) videoRef.current.srcObject = stream;
   }, [stream]);
+
+  useEffect(() => {
+    const item = items.find((i) => i.id === params.edit);
+    if (item) openEdit(item);
+  }, []);
 
   function stopCamera() {
     if (stream) stream.getTracks().forEach((track) => track.stop());
@@ -171,8 +200,7 @@ export default function Pantry({ items, addItems, updateItem, removeItem, markUs
     setTimeout(() => {
       markUsed(id);
       setLeaving(null);
-      setToast('Nice! One more item saved from going bad 🌱');
-      setTimeout(() => setToast(''), 2500);
+      showToast('Nice! One more item saved from going bad 🌱');
     }, 250);
   }
 
@@ -184,12 +212,17 @@ export default function Pantry({ items, addItems, updateItem, removeItem, markUs
 
   function listFromMenu() {
     addToList(menuItem.name, '', 'mine');
-    setAddedToList(true);
+    closeMenu();
+    showToast('Added to your shopping list 🛒');
   }
 
   function closeMenu() {
     setMenuItem(null);
-    setAddedToList(false);
+  }
+
+  function showToast(text) {
+    setToast(text);
+    setTimeout(() => setToast(''), 2500);
   }
 
   return (
@@ -274,8 +307,8 @@ export default function Pantry({ items, addItems, updateItem, removeItem, markUs
             <button className="btn" onClick={cookFromMenu}>
               <ChefHat size={18} /> Cook with this
             </button>
-            <button className="btn" onClick={listFromMenu} disabled={addedToList}>
-              <ShoppingCart size={18} /> {addedToList ? 'Added to shopping list ✓' : 'Add to shopping list'}
+            <button className="btn" onClick={listFromMenu}>
+              <ShoppingCart size={18} /> Add to shopping list
             </button>
             <button className="btn" style={styles.delete} onClick={deleteFromMenu}>
               <Trash2 size={18} /> Delete item
@@ -331,28 +364,63 @@ export default function Pantry({ items, addItems, updateItem, removeItem, markUs
               {busy || (stream ? 'Point the camera at one item' : editing ? '' : 'or type it in')}
             </p>
 
-            <input placeholder="Item name" value={name} onChange={(e) => setName(e.target.value)} />
+            <div style={styles.field}>
+              <span style={styles.fieldLabel}>Item name</span>
+              <input placeholder="e.g. Greek yogurt" value={name} onChange={(e) => setName(e.target.value)} />
+            </div>
 
-            <select value={place} onChange={(e) => setPlace(e.target.value)}>
-              <option>Fridge</option>
-              <option>Freezer</option>
-              <option>Pantry</option>
-              <option>Counter</option>
-            </select>
+            <div style={styles.field}>
+              <span style={styles.fieldLabel}>Stored in</span>
+              <div className="segmented">
+                {PLACES.map((spot) => (
+                  <button
+                    key={spot}
+                    type="button"
+                    className={place === spot ? 'on' : ''}
+                    onClick={() => setPlace(spot)}
+                  >
+                    {spot}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-            <div style={styles.dateBox}>
-              <span style={{ color: date ? 'inherit' : '#999' }}>
-                {date ? niceDate(date) : 'Expiration date'}
-              </span>
-              <CalendarDays size={18} color="#478a5c" />
-              <input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                onClick={(e) => e.target.showPicker?.()}
-                style={styles.dateInput}
-                aria-label="Expiration date"
-              />
+            <div style={styles.field}>
+              <span style={styles.fieldLabel}>Expiration date</span>
+              <div style={styles.dateBox}>
+                <div style={styles.calendarTile}>
+                  <span style={styles.calendarMonth}>{date ? monthShort(date) : '—'}</span>
+                  <span style={styles.calendarDay}>{date ? dayNumber(date) : <CalendarDays size={18} />}</span>
+                </div>
+                <div className="grow">
+                  <p style={{ fontWeight: 600, color: date ? 'var(--ink)' : '#a3ada6' }}>
+                    {date ? niceDate(date) : 'Choose a date'}
+                  </p>
+                  <p className="small" style={{ color: !date ? 'var(--muted)' : daysLeftText(date).startsWith('Expired') ? 'var(--red)' : 'var(--green)', fontWeight: 500 }}>
+                    {date ? daysLeftText(date) : 'Tap to pick from the calendar'}
+                  </p>
+                </div>
+                <input
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  onClick={(e) => e.target.showPicker?.()}
+                  style={styles.dateInput}
+                  aria-label="Expiration date"
+                />
+              </div>
+              <div style={styles.quickRow}>
+                {QUICK_DATES.map((q) => (
+                  <button
+                    key={q.label}
+                    type="button"
+                    style={date === dateIn(q.days) ? { ...styles.quick, ...styles.quickOn } : styles.quick}
+                    onClick={() => setDate(dateIn(q.days))}
+                  >
+                    {q.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <button className="btn dark" onClick={save} disabled={!name || !date || busy}>
@@ -389,7 +457,7 @@ const styles = {
   barTrack: { height: 5, marginTop: 6, borderRadius: 3, background: '#eee', overflow: 'hidden' },
   bar: { height: '100%', borderRadius: 3, transition: 'width 0.3s ease' },
   toast: {
-    position: 'fixed',
+    position: 'absolute',
     bottom: 90,
     left: '50%',
     transform: 'translateX(-50%)',
@@ -405,7 +473,7 @@ const styles = {
     whiteSpace: 'nowrap',
   },
   overlay: {
-    position: 'fixed',
+    position: 'absolute',
     inset: 0,
     background: 'rgba(0, 0, 0, 0.4)',
     display: 'flex',
@@ -441,7 +509,7 @@ const styles = {
     fontSize: 16,
     fontWeight: 600,
     fontFamily: 'inherit',
-    color: '#478a5c',
+    color: '#2a8c5a',
     cursor: 'pointer',
   },
   cameraBox: {
@@ -468,7 +536,7 @@ const styles = {
     fontSize: 12,
     fontWeight: 600,
     fontFamily: 'inherit',
-    color: '#478a5c',
+    color: '#2a8c5a',
     cursor: 'pointer',
   },
   shutter: {
@@ -476,22 +544,64 @@ const styles = {
     height: 60,
     borderRadius: '50%',
     background: '#fff',
-    border: '5px solid #478a5c',
+    border: '5px solid #2a8c5a',
     boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
     cursor: 'pointer',
   },
+  field: { display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 },
+  fieldLabel: { fontSize: 13, fontWeight: 600, color: 'var(--ink)' },
   dateBox: {
     position: 'relative',
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: '12px 14px',
-    border: '1px solid #ddd',
-    borderRadius: 12,
+    gap: 12,
+    padding: '10px 14px 10px 10px',
+    border: '1.5px solid var(--line)',
+    borderRadius: 14,
     background: '#fff',
     fontSize: 15,
     cursor: 'pointer',
   },
+  calendarTile: {
+    width: 48,
+    height: 50,
+    borderRadius: 10,
+    overflow: 'hidden',
+    border: '1px solid var(--line)',
+    display: 'flex',
+    flexDirection: 'column',
+    flexShrink: 0,
+    background: '#fff',
+  },
+  calendarMonth: {
+    background: '#2a8c5a',
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: 700,
+    letterSpacing: '0.08em',
+    textAlign: 'center',
+    padding: '3px 0',
+  },
+  calendarDay: {
+    flex: 1,
+    display: 'grid',
+    placeItems: 'center',
+    fontSize: 19,
+    fontWeight: 800,
+    color: 'var(--ink)',
+  },
+  quickRow: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 },
+  quick: {
+    padding: '7px 0',
+    borderRadius: 999,
+    border: '1.5px solid var(--line)',
+    background: '#fff',
+    fontSize: 13,
+    fontWeight: 600,
+    color: 'var(--muted)',
+    textAlign: 'center',
+  },
+  quickOn: { borderColor: '#2a8c5a', background: 'var(--green-soft)', color: '#2a8c5a' },
   dateInput: {
     position: 'absolute',
     inset: 0,
