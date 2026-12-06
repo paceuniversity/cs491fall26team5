@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Globe, ChevronDown, Check, Clock, ArrowUpDown, UtensilsCrossed } from 'lucide-react';
 import { Header, daysLabel } from '../components.jsx';
-import { findRecipes, getCuisineIds, getMealIds, getRecipe, hasItem } from '../mealdb.js';
+import { findRecipes, browseRecipes, getCuisineIds, getMealIds, getRecipe, hasItem } from '../mealdb.js';
 
 export default function Recipes({ items, go, params }) {
   const toUse = params.item
@@ -20,16 +20,25 @@ export default function Recipes({ items, go, params }) {
   const [counts, setCounts] = useState({});
   const cuisines = ['All', 'American', 'Italian', 'Mexican', 'Indian', 'Chinese', 'Japanese', 'Thai', 'French'];
   const meals = ['All', 'Breakfast', 'Lunch & dinner', 'Dessert'];
-  const sorts = ['Expiring soon', 'Uses most'];
+  const sorts = [
+    { label: 'Expiring soon', hint: 'Uses the food that goes bad first' },
+    { label: 'Fewest to buy', hint: 'Needs the least from the store' },
+    { label: 'A to Z', hint: 'Sorted by recipe name' },
+    { label: 'All recipes', hint: 'Any recipe, not just ones for your pantry' },
+  ];
+  const browseAll = sort === 'All recipes';
+  const PAGE = 20;
+  const [visible, setVisible] = useState(PAGE);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setVisible(PAGE);
 
     let onlyIds = cuisineIds;
     if (mealIds) onlyIds = onlyIds ? onlyIds.filter((id) => mealIds.includes(id)) : mealIds;
 
-    findRecipes(toUse, onlyIds)
+    (browseAll ? browseRecipes(onlyIds) : findRecipes(toUse, onlyIds))
       .then((res) => {
         if (active) setRecipes(res);
       })
@@ -43,7 +52,7 @@ export default function Recipes({ items, go, params }) {
     return () => {
       active = false;
     };
-  }, [items, params.item, cuisineIds, mealIds]);
+  }, [items, params.item, params.names, cuisineIds, mealIds, browseAll]);
 
   useEffect(() => {
     if (cuisine === 'All') {
@@ -62,7 +71,9 @@ export default function Recipes({ items, go, params }) {
   }, [meal]);
 
   useEffect(() => {
+    if (browseAll) return;
     recipes.forEach((recipe) => {
+      if (counts[recipe.id]) return;
       getRecipe(recipe.id).then((full) => {
         const have = full.ingredients.filter((ing) => hasItem(items, ing.name)).length;
         setCounts((old) => ({ ...old, [recipe.id]: { have, total: full.ingredients.length } }));
@@ -82,16 +93,21 @@ export default function Recipes({ items, go, params }) {
     setSheet(null);
   }
 
-  function score(recipe) {
+  function missing(recipe) {
     const count = counts[recipe.id];
-    return count ? count.have / count.total : 0;
+    return count ? count.total - count.have : 99;
   }
 
   let shown = recipes;
-  if (sort === 'Uses most') shown = [...recipes].sort((a, b) => score(b) - score(a));
+  if (sort === 'Fewest to buy') shown = [...recipes].sort((a, b) => missing(a) - missing(b));
+  if (sort === 'A to Z' || browseAll) shown = [...recipes].sort((a, b) => a.title.localeCompare(b.title));
+  const total = shown.length;
+  shown = shown.slice(0, visible);
 
   let subtitle = "Based on what's in your pantry";
   if (params.item) subtitle = `Recipes with ${params.item}`;
+  if (params.names) subtitle = 'Using the food that expires soonest';
+  if (browseAll) subtitle = 'Browse recipes of every kind';
   let emptyText = 'No recipes found for your pantry yet.';
   if (cuisine !== 'All' || meal !== 'All') emptyText = 'No recipes match your filters yet.';
 
@@ -122,7 +138,7 @@ export default function Recipes({ items, go, params }) {
 
       {!loading &&
         shown.map((recipe) => {
-          const count = counts[recipe.id];
+          const count = browseAll ? null : counts[recipe.id];
           return (
             <article
               key={recipe.id}
@@ -153,16 +169,35 @@ export default function Recipes({ items, go, params }) {
           );
         })}
 
+      {!loading && visible < total && (
+        <button className="btn" style={styles.more} onClick={() => setVisible(visible + PAGE)}>
+          Load more recipes
+          <span style={styles.moreCount}>{total - visible} left</span>
+        </button>
+      )}
+      {!loading && total > PAGE && visible >= total && (
+        <p className="muted small center" style={{ padding: '8px 0 4px' }}>
+          You've seen all {total} recipes
+        </p>
+      )}
+
       {open && (
         <div style={styles.overlay} onClick={() => setSheet(null)}>
           <div className="card" style={styles.sheet} onClick={(e) => e.stopPropagation()}>
-            <h2>{open.title}</h2>
-            {open.options.map((option) => (
-              <button key={option} style={option === open.value ? styles.picked : styles.option} onClick={() => pick(option)}>
-                {option}
-                {option === open.value && <Check size={18} />}
-              </button>
-            ))}
+            <h2 style={styles.sheetTitle}>{open.title}</h2>
+            {open.options.map((option) => {
+              const label = typeof option === 'string' ? option : option.label;
+              const picked = label === open.value;
+              return (
+                <button key={label} style={picked ? styles.picked : styles.option} onClick={() => pick(label)}>
+                  <span style={styles.optionText}>
+                    <span>{label}</span>
+                    {option.hint && <span style={styles.hint}>{option.hint}</span>}
+                  </span>
+                  {picked && <Check size={18} />}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
@@ -178,6 +213,7 @@ const option = {
   border: 'none',
   borderRadius: 12,
   background: 'none',
+  color: 'var(--ink)',
   fontSize: 15,
   fontFamily: 'inherit',
   cursor: 'pointer',
@@ -200,7 +236,7 @@ const styles = {
     fontWeight: 600,
   },
   progress: { display: 'flex', alignItems: 'center', gap: 10 },
-  track: { flex: 1, height: 5, borderRadius: 3, background: '#eee', overflow: 'hidden' },
+  track: { flex: 1, height: 5, borderRadius: 3, background: 'var(--line)', overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 3, background: 'var(--green)' },
   filters: { display: 'flex', gap: 8, overflowX: 'auto', scrollbarWidth: 'none', flexShrink: 0 },
   pill: { display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 11px', whiteSpace: 'nowrap', flexShrink: 0 },
@@ -221,6 +257,11 @@ const styles = {
     borderRadius: '20px 20px 0 0',
     animation: 'slideUp 0.25s ease-out',
   },
+  sheetTitle: { marginBottom: 8 },
+  more: { flexShrink: 0, color: 'var(--green)' },
+  moreCount: { fontSize: 13, fontWeight: 500, color: 'var(--muted)' },
+  optionText: { display: 'flex', flexDirection: 'column', gap: 2, textAlign: 'left' },
+  hint: { fontSize: 12, fontWeight: 400, color: 'var(--muted)' },
   option,
   picked: { ...option, background: 'var(--green-soft)', color: 'var(--green)', fontWeight: 600 },
 };
