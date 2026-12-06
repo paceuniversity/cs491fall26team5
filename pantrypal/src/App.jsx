@@ -52,10 +52,12 @@ export default function App() {
   const [allergies, setAllergies] = useState(["Peanuts"]);
   const [loaded, setLoaded] = useState(false);
   const [rescued, setRescued] = useState([]);
+  const [userName, setUserName] = useState("");
 
   useEffect(() => {
     onAuthStateChanged(auth, async (user) => {
       if (!user) return;
+      setUserName(user.displayName || user.email.split("@")[0]);
       const saved = await getDoc(doc(db, "users", user.uid));
       if (saved.exists()) {
         setItems((saved.data().items || []).map((i) => ({ ...i, id: newId() })));
@@ -90,7 +92,8 @@ export default function App() {
   const app = {
     params: screen.params || {},
     go, back, switchTab,
-    user: { name: auth.currentUser?.displayName || auth.currentUser?.email?.split("@")[0] || "there" },
+    user: { name: userName || auth.currentUser?.displayName || auth.currentUser?.email?.split("@")[0] || "there" },
+    setUserName,
     items, addItems, updateItem, removeItem, removeItems, markUsed, rescued,
     list, setList, addToList,
     allergies, setAllergies,
