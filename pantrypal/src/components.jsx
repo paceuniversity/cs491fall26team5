@@ -73,6 +73,28 @@ export function DaysBadge({ days }) {
   return <span className={`badge ${urgency(days)}`}>{daysLabel(days)}</span>;
 }
 
-export function FoodIcon({ name = "?", size = "" }) {
-  return <span className={`food ${size}`}>{name.charAt(0)}</span>;
+const EMOJI = {
+  'peanut butter': '🥜', 'ice cream': '🍨', 'sweet potato': '🍠',
+  milk: '🥛', yogurt: '🥛', egg: '🥚', cheese: '🧀', butter: '🧈',
+  chicken: '🍗', turkey: '🍗', beef: '🥩', steak: '🥩', pork: '🥓', bacon: '🥓',
+  fish: '🐟', salmon: '🐟', shrimp: '🍤', bread: '🍞', bagel: '🥯',
+  rice: '🍚', pasta: '🍝', spaghetti: '🍝', apple: '🍎', banana: '🍌',
+  orange: '🍊', lemon: '🍋', lime: '🍋', grape: '🍇', strawberr: '🍓',
+  berr: '🫐', peach: '🍑', pear: '🍐', mango: '🥭', pineapple: '🍍',
+  watermelon: '🍉', avocado: '🥑', tomato: '🍅', potato: '🥔', carrot: '🥕',
+  corn: '🌽', pepper: '🫑', broccoli: '🥦', cucumber: '🥒', lettuce: '🥬',
+  spinach: '🥬', kale: '🥬', onion: '🧅', garlic: '🧄', mushroom: '🍄',
+  bean: '🫘', juice: '🧃', coffee: '☕', tea: '🍵', water: '💧',
+  cereal: '🥣', oat: '🥣', cookie: '🍪', chocolate: '🍫', honey: '🍯', pizza: '🍕',
+};
+
+export function FoodIcon({ name }) {
+  const lower = name.toLowerCase();
+  const key = Object.keys(EMOJI).find((word) => lower.includes(word));
+  return <span style={foodIconStyle}>{key ? EMOJI[key] : '🛒'}</span>;
 }
+
+const foodIconStyle = {
+  width: 40, height: 40, borderRadius: 12, background: '#eef6f0',
+  display: 'grid', placeItems: 'center', fontSize: 22, flexShrink: 0,
+};

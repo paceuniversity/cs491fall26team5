@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Plus, X, Trash2, Pencil, ScanBarcode, Camera, CalendarDays, Image, Search, ChefHat, ShoppingCart } from 'lucide-react';
+import { Plus, X, Trash2, Pencil, ScanBarcode, Camera, CalendarDays, Image, Search, ChefHat, ShoppingCart, Check } from 'lucide-react';
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import { Header, FoodIcon, DaysBadge } from '../components.jsx';
 import { readItem } from '../ai.js';
@@ -16,7 +16,19 @@ function niceDate(date) {
   });
 }
 
-export default function Pantry({ items, addItems, updateItem, removeItem, addToList, go, params }) {
+const PLACES = ['Fridge', 'Freezer', 'Pantry', 'Counter'];
+
+function placeOf(item) {
+  return PLACES.includes(item.place) ? item.place : 'Pantry';
+}
+
+function freshColor(days) {
+  if (days <= 2) return '#e05a4f';
+  if (days <= 5) return '#f0b429';
+  return '#5aa66f';
+}
+
+export default function Pantry({ items, addItems, updateItem, removeItem, markUsed, addToList, go, params }) {
   const [open, setOpen] = useState(params.add || false);
   const [name, setName] = useState('');
   const [place, setPlace] = useState('Fridge');
@@ -28,9 +40,11 @@ export default function Pantry({ items, addItems, updateItem, removeItem, addToL
   const videoRef = useRef(null);
   const fileRef = useRef(null);
 
-    const [menuItem, setMenuItem] = useState(items.find((i) => i.id === params.menu) || null);
+  const [menuItem, setMenuItem] = useState(items.find((i) => i.id === params.menu) || null);
   const [search, setSearch] = useState(params.search || '');
   const [addedToList, setAddedToList] = useState(false);
+  const [leaving, setLeaving] = useState(null);
+  const [toast, setToast] = useState('');
 
   const shown = items.filter((item) => item.name.toLowerCase().includes(search.toLowerCase()));
 
@@ -141,8 +155,25 @@ export default function Pantry({ items, addItems, updateItem, removeItem, addToL
   }
 
   function deleteFromMenu() {
-    removeItem(menuItem.id);
+    const id = menuItem.id;
+    setLeaving(id);
     closeMenu();
+    setTimeout(() => {
+      removeItem(id);
+      setLeaving(null);
+    }, 250);
+  }
+
+  function usedFromMenu() {
+    const id = menuItem.id;
+    setLeaving(id);
+    closeMenu();
+    setTimeout(() => {
+      markUsed(id);
+      setLeaving(null);
+      setToast('Nice! One more item saved from going bad 🌱');
+      setTimeout(() => setToast(''), 2500);
+    }, 250);
   }
 
   function cookFromMenu() {
@@ -180,23 +211,45 @@ export default function Pantry({ items, addItems, updateItem, removeItem, addToL
         )}
       </div>
 
-      <section className="card">
-        {search && shown.length === 0 && (
-          <p className="muted small" style={{ margin: 0 }}>No items match "{search}".</p>
-        )}
-        {shown.map((item) => (
-          <div
-            key={item.id}
-            className="row item-row"
-            onClick={() => setMenuItem(item)}
-            style={{ cursor: 'pointer' }}
-          >
-            <FoodIcon name={item.name} />
-            <span className="grow">{item.name}</span>
-            <DaysBadge days={item.days} />
-          </div>
-        ))}
-      </section>
+      {search && shown.length === 0 && (
+        <p className="muted small" style={{ margin: 0 }}>No items match "{search}".</p>
+      )}
+
+      {PLACES.map((spot) => {
+        const group = shown.filter((item) => placeOf(item) === spot);
+        if (group.length === 0) return null;
+        return (
+          <section key={spot} className="card">
+            <div style={styles.groupTop}>
+              <h2 style={{ margin: 0 }}>{spot}</h2>
+              <span className="muted small">{group.length}</span>
+            </div>
+            {group.map((item) => (
+              <div
+                key={item.id}
+                className="row item-row"
+                onClick={() => setMenuItem(item)}
+                style={{ cursor: 'pointer', animation: leaving === item.id ? 'fadeOut 0.25s ease forwards' : 'none' }}
+              >
+                <FoodIcon name={item.name} />
+                <div className="grow">
+                  <span>{item.name}</span>
+                  <div style={styles.barTrack}>
+                    <div
+                      style={{
+                        ...styles.bar,
+                        width: `${Math.max(5, Math.min(100, (item.days / 14) * 100))}%`,
+                        background: freshColor(item.days),
+                      }}
+                    />
+                  </div>
+                </div>
+                <DaysBadge days={item.days} />
+              </div>
+            ))}
+          </section>
+        );
+      })}
 
       <button className="btn dark" onClick={() => setOpen(true)}>
         <Plus size={20} /> Add items
@@ -212,6 +265,9 @@ export default function Pantry({ items, addItems, updateItem, removeItem, addToL
               </button>
             </div>
 
+            <button className="btn dark" onClick={usedFromMenu}>
+              <Check size={18} /> Used it
+            </button>
             <button className="btn" onClick={editFromMenu}>
               <Pencil size={18} /> Edit item
             </button>
@@ -227,6 +283,8 @@ export default function Pantry({ items, addItems, updateItem, removeItem, addToL
           </div>
         </div>
       )}
+
+      {toast && <div style={styles.toast}>{toast}</div>}
 
       {open && (
         <div style={styles.overlay} onClick={close}>
@@ -327,6 +385,25 @@ const styles = {
     fontFamily: 'inherit',
   },
   delete: { color: '#c0392b', borderColor: '#c0392b' },
+  groupTop: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' },
+  barTrack: { height: 5, marginTop: 6, borderRadius: 3, background: '#eee', overflow: 'hidden' },
+  bar: { height: '100%', borderRadius: 3, transition: 'width 0.3s ease' },
+  toast: {
+    position: 'fixed',
+    bottom: 90,
+    left: '50%',
+    transform: 'translateX(-50%)',
+    padding: '12px 18px',
+    borderRadius: 14,
+    background: '#1f2a24',
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: 600,
+    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.2)',
+    animation: 'pop 0.35s ease',
+    zIndex: 200,
+    whiteSpace: 'nowrap',
+  },
   overlay: {
     position: 'fixed',
     inset: 0,
@@ -335,6 +412,7 @@ const styles = {
     alignItems: 'flex-end',
     justifyContent: 'center',
     zIndex: 100,
+    animation: 'fadeIn 0.2s ease',
   },
   popup: {
     width: '100%',
@@ -346,6 +424,7 @@ const styles = {
     gap: 12,
     padding: 20,
     borderRadius: '20px 20px 0 0',
+    animation: 'slideUp 0.25s ease-out',
   },
   top: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' },
   close: { border: 'none', background: 'none', cursor: 'pointer', padding: 4 },
