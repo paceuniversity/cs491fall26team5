@@ -2,12 +2,11 @@ import { useState } from "react";
 import { ScanLine, Plus, Sprout, X, Check, Pencil, ChefHat, ShoppingCart, Trash2 } from "lucide-react";
 import { DaysBadge, FoodIcon } from "../components.jsx";
 
-function greeting() {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
+function expiredText(days) {
+  if (days === -1) return "Expired yesterday";
+  return `Expired ${-days} days ago`;
 }
+
 
 export default function Home({ user, items, runningLow, rescued, go, switchTab, addToList, addItems, markUsed, removeItem }) {
   const [search, setSearch] = useState("");
@@ -17,7 +16,8 @@ export default function Home({ user, items, runningLow, rescued, go, switchTab, 
   const [menuItem, setMenuItem] = useState(null);
   const [toast, setToast] = useState("");
 
-  const thisWeekItems = items.filter((i) => i.days <= 7).sort((a, b) => a.days - b.days);
+  const expired = items.filter((i) => i.days < 0).sort((a, b) => a.days - b.days);
+  const thisWeekItems = items.filter((i) => i.days >= 0 && i.days <= 7).sort((a, b) => a.days - b.days);
   const thisWeek = thisWeekItems.length;
   const expiringSoon = showAll ? thisWeekItems : thisWeekItems.slice(0, 3);
   const month = new Date().toISOString().slice(0, 7);
@@ -74,8 +74,12 @@ export default function Home({ user, items, runningLow, rescued, go, switchTab, 
     <>
       <header style={styles.banner}>
         <div className="grow">
-          <p style={styles.bannerSmall}>{greeting()}</p>
-          <h1 style={styles.bannerTitle}>Hi, {user.name}</h1>
+          <p style={styles.bannerSmall}>
+            {new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
+          </p>
+          <h1 style={styles.bannerTitle}>
+            Hi, {user.name.charAt(0).toUpperCase() + user.name.slice(1)}
+          </h1>
           <p style={styles.bannerNote}>
             {thisWeek === 0
               ? "Nothing expires this week 🎉"
@@ -114,6 +118,27 @@ export default function Home({ user, items, runningLow, rescued, go, switchTab, 
           </div>
         )}
       </div>
+
+      {expired.length > 0 && (
+        <section className="card" style={styles.expiredCard}>
+          <div style={styles.expiredTop}>
+            <h2 style={{ color: "var(--red)" }}>Expired</h2>
+            <span className="small" style={{ color: "var(--red)" }}>{expired.length}</span>
+          </div>
+          {expired.map((item) => (
+            <div key={item.id} className="row" style={{ padding: "4px 0" }}>
+              <FoodIcon name={item.name} />
+              <div className="grow">
+                <p>{item.name}</p>
+                <p className="small" style={{ color: "var(--red)" }}>{expiredText(item.days)}</p>
+              </div>
+              <button style={styles.tossBtn} onClick={() => { removeItem(item.id); showToast(`Removed ${item.name}`); }}>
+                Toss
+              </button>
+            </div>
+          ))}
+        </section>
+      )}
 
       <section className="card">
         <div className="row">
@@ -278,6 +303,17 @@ const styles = {
     cursor: "pointer",
   },
   optionName: { flex: 1 },
+  expiredCard: { background: "var(--red-soft)", border: "none", boxShadow: "none" },
+  expiredTop: { display: "flex", alignItems: "baseline", justifyContent: "space-between" },
+  tossBtn: {
+    padding: "6px 14px",
+    borderRadius: 999,
+    border: "1.5px solid var(--red)",
+    color: "var(--red)",
+    fontSize: 13,
+    fontWeight: 600,
+    flexShrink: 0,
+  },
   overlay: {
     position: "absolute",
     inset: 0,

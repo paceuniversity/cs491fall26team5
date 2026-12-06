@@ -1,4 +1,9 @@
-import { ChevronLeft, Home, Refrigerator, ScanLine, ChefHat, ShoppingCart } from "lucide-react";
+import {
+  ChevronLeft, Home, Refrigerator, ScanLine, ChefHat, ShoppingCart,
+  Apple, Banana, Beef, Carrot, Cherry, Citrus, Croissant, Drumstick, Egg, Fish, Grape, Ham,
+  IceCreamCone, LeafyGreen, Milk, Pizza, Salad, Sandwich, Soup, Wheat, Cookie, Coffee, CakeSlice,
+  Candy, Bean, Nut, Wine, CupSoda, Donut, Utensils, Popcorn, Shrimp,
+} from "lucide-react";
 
 export function Header({ title, subtitle, onBack, right }) {
   return (
@@ -73,28 +78,54 @@ export function DaysBadge({ days }) {
   return <span className={`badge ${urgency(days)}`}>{daysLabel(days)}</span>;
 }
 
-const EMOJI = {
-  'peanut butter': '🥜', 'ice cream': '🍨', 'sweet potato': '🍠',
-  milk: '🥛', yogurt: '🥛', egg: '🥚', cheese: '🧀', butter: '🧈',
-  chicken: '🍗', turkey: '🍗', beef: '🥩', steak: '🥩', pork: '🥓', bacon: '🥓',
-  fish: '🐟', salmon: '🐟', shrimp: '🍤', bread: '🍞', bagel: '🥯',
-  rice: '🍚', pasta: '🍝', spaghetti: '🍝', apple: '🍎', banana: '🍌',
-  orange: '🍊', lemon: '🍋', lime: '🍋', grape: '🍇', strawberr: '🍓',
-  berr: '🫐', peach: '🍑', pear: '🍐', mango: '🥭', pineapple: '🍍',
-  watermelon: '🍉', avocado: '🥑', tomato: '🍅', potato: '🥔', carrot: '🥕',
-  corn: '🌽', pepper: '🫑', broccoli: '🥦', cucumber: '🥒', lettuce: '🥬',
-  spinach: '🥬', kale: '🥬', onion: '🧅', garlic: '🧄', mushroom: '🍄',
-  bean: '🫘', juice: '🧃', coffee: '☕', tea: '🍵', water: '💧',
-  cereal: '🥣', oat: '🥣', cookie: '🍪', chocolate: '🍫', honey: '🍯', pizza: '🍕',
+const TINTS = {
+  dairy: ['#e9f0fb', '#3b6fb6'],
+  meat: ['#fdeceb', '#c0453a'],
+  seafood: ['#e5f4f3', '#24837f'],
+  produce: ['#e6f4ea', '#2a8c5a'],
+  grains: ['#fbf1e0', '#b7791f'],
+  sweets: ['#fbeaf1', '#c2477a'],
+  drinks: ['#efebfa', '#6a4fb3'],
+  other: ['#eef1ee', '#6b786f'],
 };
+
+const FOODS = [
+  ['juice', CupSoda, 'drinks'], ['soda', CupSoda, 'drinks'], ['coffee', Coffee, 'drinks'], ['tea', Coffee, 'drinks'],
+  ['wine', Wine, 'drinks'],
+  ['ice cream', IceCreamCone, 'sweets'], ['cake', CakeSlice, 'sweets'], ['tiramisu', CakeSlice, 'sweets'],
+  ['pie', CakeSlice, 'sweets'], ['cookie', Cookie, 'sweets'], ['donut', Donut, 'sweets'],
+  ['chocolate', Candy, 'sweets'], ['candy', Candy, 'sweets'], ['popcorn', Popcorn, 'sweets'],
+  ['peanut', Nut, 'other'], ['almond', Nut, 'other'], ['nut', Nut, 'other'], ['bean', Bean, 'other'],
+  ['milk', Milk, 'dairy'], ['yogurt', Milk, 'dairy'], ['cream', Milk, 'dairy'], ['cheese', Milk, 'dairy'], ['mozzarella', Milk, 'dairy'], ['cheddar', Milk, 'dairy'], ['parmesan', Milk, 'dairy'],
+  ['butter', Milk, 'dairy'], ['egg', Egg, 'dairy'],
+  ['chicken', Drumstick, 'meat'], ['turkey', Drumstick, 'meat'], ['beef', Beef, 'meat'], ['steak', Beef, 'meat'],
+  ['pork', Ham, 'meat'], ['bacon', Ham, 'meat'], ['ham', Ham, 'meat'], ['sausage', Ham, 'meat'],
+  ['shrimp', Shrimp, 'seafood'], ['salmon', Fish, 'seafood'], ['tuna', Fish, 'seafood'], ['fish', Fish, 'seafood'],
+  ['apple', Apple, 'produce'], ['banana', Banana, 'produce'], ['lemon', Citrus, 'produce'], ['lime', Citrus, 'produce'],
+  ['orange', Citrus, 'produce'], ['grape', Grape, 'produce'], ['cherr', Cherry, 'produce'], ['berr', Cherry, 'produce'],
+  ['carrot', Carrot, 'produce'], ['potato', Carrot, 'produce'], ['spinach', LeafyGreen, 'produce'],
+  ['lettuce', LeafyGreen, 'produce'], ['kale', LeafyGreen, 'produce'], ['broccoli', LeafyGreen, 'produce'],
+  ['avocado', Salad, 'produce'], ['tomato', Salad, 'produce'], ['cucumber', Salad, 'produce'], ['pepper', Salad, 'produce'],
+  ['onion', Salad, 'produce'], ['garlic', Salad, 'produce'], ['mushroom', Salad, 'produce'], ['salad', Salad, 'produce'],
+  ['bread', Croissant, 'grains'], ['bagel', Croissant, 'grains'], ['croissant', Croissant, 'grains'],
+  ['tortilla', Sandwich, 'grains'], ['pizza', Pizza, 'grains'], ['rice', Wheat, 'grains'], ['pasta', Wheat, 'grains'],
+  ['spaghetti', Wheat, 'grains'], ['oat', Wheat, 'grains'], ['cereal', Wheat, 'grains'], ['flour', Wheat, 'grains'],
+  ['soup', Soup, 'other'], ['broth', Soup, 'other'],
+];
 
 export function FoodIcon({ name }) {
   const lower = name.toLowerCase();
-  const key = Object.keys(EMOJI).find((word) => lower.includes(word));
-  return <span style={foodIconStyle}>{key ? EMOJI[key] : '🛒'}</span>;
+  const match = FOODS.find(([word]) => lower.includes(word));
+  const Icon = match ? match[1] : Utensils;
+  const [background, color] = TINTS[match ? match[2] : 'other'];
+  return (
+    <span style={{ ...foodIconStyle, background, color }}>
+      <Icon size={20} strokeWidth={1.9} />
+    </span>
+  );
 }
 
 const foodIconStyle = {
-  width: 40, height: 40, borderRadius: 12, background: '#eef6f0',
-  display: 'grid', placeItems: 'center', fontSize: 22, flexShrink: 0,
+  width: 40, height: 40, borderRadius: 12,
+  display: 'grid', placeItems: 'center', flexShrink: 0,
 };
