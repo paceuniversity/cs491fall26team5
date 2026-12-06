@@ -1,26 +1,220 @@
-import { Plus, ScanLine } from "lucide-react";
-import { Header, FoodIcon, DaysBadge } from "../components.jsx";
+import { useState } from "react";
+import { Plus, Minus, Check, X, ShoppingCart, Refrigerator } from "lucide-react";
+import { Header, FoodIcon } from "../components.jsx";
 
-export default function List({ list }) {
+export default function List({ list, setList, addItems }) {
+  const [name, setName] = useState("");
+  const [moved, setMoved] = useState(0);
+  const [editingId, setEditingId] = useState(null);
+
+  const toBuy = list.filter((i) => !i.done);
+  const gotIt = list.filter((i) => i.done);
+
+  function add(e) {
+    e.preventDefault();
+    const newName = name.trim();
+    if (!newName) return;
+    if (list.some((i) => i.name.toLowerCase() === newName.toLowerCase() && !i.done)) {
+      setName("");
+      return;
+    }
+    const id = Date.now() + "-" + Math.random().toString(36).slice(2);
+    setList([...list, { id, name: newName, note: "", section: "mine", done: false, qty: 1 }]);
+    setName("");
+  }
+
+  function toggle(id) {
+    setList(list.map((i) => (i.id === id ? { ...i, done: !i.done } : i)));
+  }
+
+  function changeQty(id, amount) {
+    setList(list.map((i) => (i.id === id ? { ...i, qty: Math.max(1, (i.qty || 1) + amount) } : i)));
+  }
+
+  function remove(id) {
+    setList(list.filter((i) => i.id !== id));
+  }
+
+  function moveToPantry() {
+    addItems(gotIt.map((i) => ({ name: i.name, place: "Fridge", days: 7 })));
+    setMoved(gotIt.length);
+    setList(list.filter((i) => !i.done));
+    setTimeout(() => setMoved(0), 2500);
+  }
+
+  function row(item, index, all) {
+    return (
+      <div
+        key={item.id}
+        className="row"
+        style={{ ...styles.row, borderBottom: index === all.length - 1 ? "none" : styles.row.borderBottom }}
+      >
+        <button
+          className={item.done ? "check on" : "check"}
+          onClick={() => toggle(item.id)}
+          aria-label={item.done ? "Uncheck" : "Check off"}
+        >
+          {item.done && <Check size={14} strokeWidth={3} />}
+        </button>
+        <FoodIcon name={item.name} />
+        <div className="grow" onClick={() => toggle(item.id)} style={{ cursor: "pointer" }}>
+          <p style={item.done ? styles.doneName : styles.name}>{item.name}</p>
+          {item.note && <p className="muted tiny">{item.note}</p>}
+        </div>
+        {editingId === item.id ? (
+          <>
+            <div style={styles.stepper}>
+              <button style={styles.stepBtn} onClick={() => changeQty(item.id, -1)} disabled={(item.qty || 1) <= 1} aria-label="Less">
+                <Minus size={14} />
+              </button>
+              <span style={styles.qty}>{item.qty || 1}</span>
+              <button style={styles.stepBtn} onClick={() => changeQty(item.id, 1)} aria-label="More">
+                <Plus size={14} />
+              </button>
+            </div>
+            <button style={styles.doneBtn} onClick={() => setEditingId(null)} aria-label="Done">
+              <Check size={16} />
+            </button>
+          </>
+        ) : (
+          <>
+            {item.done ? (
+              <span className="muted small" style={styles.qtyDone}>×{item.qty || 1}</span>
+            ) : (
+              <button style={styles.qtyPill} onClick={() => setEditingId(item.id)} aria-label="Edit amount">
+                ×{item.qty || 1}
+              </button>
+            )}
+            <button style={styles.remove} onClick={() => remove(item.id)} aria-label="Remove">
+              <X size={16} />
+            </button>
+          </>
+        )}
+      </div>
+    );
+  }
+
   return (
-    <div className="list">
-      <Header title="Shopping List" subtitle={`${list.length} items`} />
+    <div className="list" style={styles.page}>
+      <Header title="Shopping list" subtitle={`${toBuy.length} to buy`} />
 
-      <section className="card">
-        {list.map((item) => (
-          <div key={item.id} className="row item-row">
-            <FoodIcon name={item.name} />
-            <span className="grow">{item.name}</span>
-          </div>
-        ))}
-      </section>
+      <form onSubmit={add} style={styles.addBar}>
+        <input
+          placeholder="Add an item…"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          style={styles.addInput}
+        />
+        <button className="square-btn" type="submit" disabled={!name.trim()} aria-label="Add item">
+          <Plus size={22} />
+        </button>
+      </form>
 
-      <button className="btn dark">
-        <Plus size={20} /> Add items
-      </button>
-      <button className="btn">
-        <ScanLine size={20} /> Remove items
-      </button>
+      {moved > 0 && (
+        <div className="note small">
+          <Check size={16} /> Moved {moved} {moved === 1 ? "item" : "items"} to your pantry
+        </div>
+      )}
+
+      {list.length === 0 ? (
+        <section className="card" style={styles.empty}>
+          <div style={styles.emptyIcon}><ShoppingCart size={26} /></div>
+          <h2>Your list is empty</h2>
+          <p className="muted small">Add things you need above, or add them from your pantry and recipes.</p>
+        </section>
+      ) : (
+        <>
+          {toBuy.length > 0 && (
+            <>
+              <p className="section-title">To buy · {toBuy.length}</p>
+              <section className="card" style={styles.group}>
+                {toBuy.map(row)}
+              </section>
+            </>
+          )}
+
+          {gotIt.length > 0 && (
+            <>
+              <p className="section-title">Got it · {gotIt.length}</p>
+              <section className="card" style={styles.group}>
+                {gotIt.map(row)}
+              </section>
+              <button className="btn dark" onClick={moveToPantry}>
+                <Refrigerator size={18} /> Move {gotIt.length} to pantry
+              </button>
+            </>
+          )}
+        </>
+      )}
     </div>
   );
 }
+
+const styles = {
+  page: { display: "flex", flexDirection: "column", gap: 12 },
+  addBar: { display: "flex", gap: 10 },
+  addInput: { flex: 1 },
+  group: { padding: "4px 16px", gap: 0 },
+  row: { padding: "10px 0", borderBottom: "1px solid var(--line)" },
+  name: { fontWeight: 500 },
+  doneName: { fontWeight: 500, textDecoration: "line-through", color: "#9aa59d" },
+  stepper: {
+    display: "flex",
+    alignItems: "center",
+    border: "1.5px solid var(--line)",
+    borderRadius: 10,
+    overflow: "hidden",
+    flexShrink: 0,
+  },
+  stepBtn: {
+    width: 28,
+    height: 28,
+    display: "grid",
+    placeItems: "center",
+    color: "var(--green)",
+  },
+  qty: { minWidth: 22, textAlign: "center", fontSize: 14, fontWeight: 700 },
+  qtyDone: { fontWeight: 600, flexShrink: 0 },
+  qtyPill: {
+    display: "flex",
+    alignItems: "center",
+    gap: 5,
+    padding: "5px 10px",
+    borderRadius: 999,
+    background: "var(--green-soft)",
+    color: "var(--green)",
+    fontSize: 13,
+    fontWeight: 700,
+    flexShrink: 0,
+  },
+  doneBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    display: "grid",
+    placeItems: "center",
+    background: "var(--green)",
+    color: "#fff",
+    flexShrink: 0,
+  },
+  remove: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    display: "grid",
+    placeItems: "center",
+    color: "#a3ada6",
+    flexShrink: 0,
+  },
+  empty: { alignItems: "center", textAlign: "center", padding: "32px 24px", gap: 8 },
+  emptyIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: "50%",
+    background: "var(--green-soft)",
+    color: "var(--green)",
+    display: "grid",
+    placeItems: "center",
+    marginBottom: 4,
+  },
+};

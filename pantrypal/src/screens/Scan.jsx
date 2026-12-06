@@ -1,13 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
-import { Image, X, RotateCcw } from 'lucide-react';
+import { Image, X, RotateCcw, ChevronLeft, Camera, Loader2 } from 'lucide-react';
 import { BrowserMultiFormatReader } from '@zxing/browser';
-import { Header } from '../components.jsx';
 import { readReceipt, readItem } from '../ai.js';
 
 export default function Scan({ back, go }) {
   const [photo, setPhoto] = useState(null);
   const [mode, setMode] = useState('receipt');
   const [reading, setReading] = useState(false);
+  const [error, setError] = useState('');
   const [stream, setStream] = useState(null);
   const videoRef = useRef(null);
   const fileRef = useRef(null);
@@ -52,6 +52,7 @@ export default function Scan({ back, go }) {
     const file = e.target.files[0];
     if (file) {
       setPhoto(URL.createObjectURL(file));
+      setError('');
       stopCamera();
     }
     e.target.value = '';
@@ -59,11 +60,13 @@ export default function Scan({ back, go }) {
 
   function retake() {
     setPhoto(null);
+    setError('');
     startCamera();
   }
 
   async function usePhoto() {
     setReading(true);
+    setError('');
     try {
       if (isReceipt) {
         const items = await readReceipt(photo);
@@ -87,51 +90,79 @@ export default function Scan({ back, go }) {
       }
     } catch (err) {
       console.log(err);
-      alert("We couldn't read that. Try a clearer photo.");
+      setError("We couldn't read that. Try a clearer, well-lit photo.");
     }
     setReading(false);
   }
 
   return (
     <>
-      <Header title={isReceipt ? 'Scan a receipt' : 'Scan a barcode'} onBack={back} />
+      <style>{'@keyframes spin { to { transform: rotate(360deg); } }'}</style>
 
-      <div style={styles.tabs}>
-        <button style={styles.tab(isReceipt)} onClick={() => setMode('receipt')}>Receipt</button>
-        <button style={styles.tab(!isReceipt)} onClick={() => setMode('barcode')}>Barcode (1 item)</button>
+      <header className="header">
+        <button className="icon-btn" onClick={back} aria-label="Back">
+          <ChevronLeft size={22} />
+        </button>
+        <h1 className="grow">{isReceipt ? 'Scan a receipt' : 'Scan a barcode'}</h1>
+      </header>
+
+      <div className="segmented">
+        <button className={isReceipt ? 'on' : ''} onClick={() => setMode('receipt')}>Receipt</button>
+        <button className={!isReceipt ? 'on' : ''} onClick={() => setMode('barcode')}>Barcode</button>
       </div>
 
-      <div
-        className="camera"
-        style={{
-          ...styles.box,
-          ...(isReceipt && { height: 400, maxHeight: 'none', aspectRatio: 'auto', flexShrink: 0 }),
-        }}
-      >
+      <div style={{ ...styles.box, height: isReceipt ? 430 : 280 }}>
         {photo ? (
           <>
             <img src={photo} alt="Your scan" style={styles.fill} />
-            <button style={styles.remove} onClick={retake} aria-label="Remove photo">
-              <X size={18} />
-            </button>
+            {!reading && (
+              <button style={styles.remove} onClick={retake} aria-label="Remove photo">
+                <X size={18} />
+              </button>
+            )}
+            {reading && (
+              <div style={styles.readingOverlay}>
+                <Loader2 size={28} style={{ animation: 'spin 1s linear infinite' }} />
+                <span>{isReceipt ? 'Reading your receipt…' : 'Looking up this item…'}</span>
+              </div>
+            )}
           </>
         ) : (
           <>
-            {stream && <video ref={videoRef} autoPlay playsInline muted style={{ ...styles.fill, transform: 'scaleX(-1)' }} />}
-            <div style={isReceipt ? styles.receiptFrame : styles.barcodeFrame} />
+            {stream ? (
+              <video ref={videoRef} autoPlay playsInline muted style={{ ...styles.fill, transform: 'scaleX(-1)' }} />
+            ) : (
+              <div style={styles.noCamera}>
+                <Camera size={30} />
+                <span>Camera not available. Upload a photo instead.</span>
+              </div>
+            )}
+            <span style={styles.modeChip}>{isReceipt ? 'Receipt' : 'Barcode'}</span>
+            <div style={isReceipt ? styles.receiptFrame : styles.barcodeFrame}>
+              <span style={{ ...styles.corner, top: 0, left: 0, borderTop: styles.line, borderLeft: styles.line, borderTopLeftRadius: 12 }} />
+              <span style={{ ...styles.corner, top: 0, right: 0, borderTop: styles.line, borderRight: styles.line, borderTopRightRadius: 12 }} />
+              <span style={{ ...styles.corner, bottom: 0, left: 0, borderBottom: styles.line, borderLeft: styles.line, borderBottomLeftRadius: 12 }} />
+              <span style={{ ...styles.corner, bottom: 0, right: 0, borderBottom: styles.line, borderRight: styles.line, borderBottomRightRadius: 12 }} />
+            </div>
           </>
         )}
       </div>
 
-      <p className="muted small center">
-        {isReceipt
-          ? 'Fit the whole receipt in the frame. Flat and well-lit works best.'
-          : 'Line up the barcode inside the frame.'}
-      </p>
+      {error ? (
+        <p className="small center" style={styles.error}>{error}</p>
+      ) : (
+        <p className="muted small center">
+          {photo
+            ? 'Make sure everything is clear, then continue.'
+            : isReceipt
+              ? 'Fit the whole receipt inside the corners.'
+              : 'Line up the barcode inside the corners.'}
+        </p>
+      )}
 
       {photo ? (
-        <div style={styles.row}>
-          <button className="btn" onClick={retake}>
+        <div className="two-up">
+          <button className="btn" onClick={retake} disabled={reading}>
             <RotateCcw size={18} /> Retake
           </button>
           <button className="btn dark" onClick={usePhoto} disabled={reading}>
@@ -139,17 +170,17 @@ export default function Scan({ back, go }) {
           </button>
         </div>
       ) : (
-        <>
-          <div style={styles.shutterRow}>
-            <label style={styles.upload}>
-              <Image size={22} />
-              Upload
-              <input type="file" accept="image/*" hidden onChange={pickPhoto} />
-            </label>
-            <button style={styles.shutter} onClick={takePicture} aria-label="Take picture" />
-            <div />
-          </div>
-        </>
+        <div style={styles.shutterRow}>
+          <label style={styles.side}>
+            <span style={styles.sideIcon}><Image size={20} /></span>
+            Upload
+            <input type="file" accept="image/*" hidden onChange={pickPhoto} />
+          </label>
+          <button style={styles.shutter} onClick={takePicture} aria-label="Take picture">
+            <span style={styles.shutterInner} />
+          </button>
+          <div style={styles.side} />
+        </div>
       )}
 
       <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={pickPhoto} />
@@ -158,67 +189,116 @@ export default function Scan({ back, go }) {
 }
 
 const styles = {
-  tabs: { display: 'flex', padding: 4, marginBottom: 12, background: '#fff', borderRadius: 12 },
-  tab: (active) => ({
-    flex: 1,
-    padding: 9,
-    border: 'none',
-    borderRadius: 9,
-    fontWeight: 600,
-    background: active ? '#478a5c' : 'transparent',
-    color: active ? '#fff' : '#7a7a74',
-  }),
-  box: { position: 'relative', overflow: 'hidden', background: '#1f2a24' },
+  box: {
+    position: 'relative',
+    overflow: 'hidden',
+    flexShrink: 0,
+    borderRadius: 22,
+    clipPath: 'inset(0 round 22px)',
+    background: '#17201b',
+    display: 'grid',
+    placeItems: 'center',
+    transition: 'height 0.25s ease',
+  },
   fill: { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' },
+  noCamera: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 10,
+    maxWidth: 200,
+    textAlign: 'center',
+    fontSize: 13,
+    color: '#9fb0a5',
+  },
+  modeChip: {
+    position: 'absolute',
+    top: 14,
+    left: 14,
+    padding: '5px 10px',
+    borderRadius: 999,
+    background: 'rgba(0, 0, 0, 0.45)',
+    backdropFilter: 'blur(6px)',
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: 600,
+  },
+  receiptFrame: { position: 'relative', width: '62%', height: '80%' },
+  barcodeFrame: { position: 'relative', width: '80%', height: 110 },
+  corner: { position: 'absolute', width: 28, height: 28 },
+  line: '3px solid #fff',
   remove: {
     position: 'absolute',
-    top: 10,
-    right: 10,
-    padding: 6,
-    border: 'none',
+    top: 12,
+    right: 12,
+    width: 34,
+    height: 34,
     borderRadius: '50%',
+    display: 'grid',
+    placeItems: 'center',
     background: 'rgba(0, 0, 0, 0.5)',
     color: '#fff',
   },
-  receiptFrame: {
-    position: 'relative',
-    width: '60%',
-    height: '85%',
-    border: '2px dashed rgba(255, 255, 255, 0.8)',
-    borderRadius: 6,
+  readingOverlay: {
+    position: 'absolute',
+    inset: 0,
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    background: 'rgba(23, 32, 27, 0.65)',
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: 600,
   },
-  barcodeFrame: {
-    position: 'relative',
-    width: '70%',
-    height: 100,
-    border: '2px dashed rgba(255, 255, 255, 0.8)',
-    borderRadius: 10,
+  error: {
+    background: 'var(--red-soft)',
+    color: 'var(--red)',
+    padding: '10px 12px',
+    borderRadius: 12,
   },
   shutterRow: {
     display: 'grid',
     gridTemplateColumns: '1fr auto 1fr',
     alignItems: 'center',
-    margin: '8px 0',
+    marginTop: 4,
   },
-  shutter: {
-    width: 70,
-    height: 70,
-    borderRadius: '50%',
-    background: '#fff',
-    border: '5px solid #478a5c',
-    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
-    cursor: 'pointer',
-  },
-  row: { display: 'flex', gap: 10 },
-  upload: {
+  side: {
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
-    gap: 4,
+    gap: 6,
     justifySelf: 'center',
     fontSize: 12,
     fontWeight: 600,
-    color: '#478a5c',
+    color: 'var(--muted)',
     cursor: 'pointer',
+  },
+  sideIcon: {
+    width: 46,
+    height: 46,
+    borderRadius: '50%',
+    background: 'var(--card)',
+    border: '1px solid var(--line)',
+    display: 'grid',
+    placeItems: 'center',
+    color: 'var(--ink)',
+  },
+  shutter: {
+    width: 72,
+    height: 72,
+    borderRadius: '50%',
+    border: '3px solid #2a8c5a',
+    background: 'transparent',
+    display: 'grid',
+    placeItems: 'center',
+    padding: 0,
+  },
+  shutterInner: {
+    width: 58,
+    height: 58,
+    borderRadius: '50%',
+    background: '#2a8c5a',
   },
 };

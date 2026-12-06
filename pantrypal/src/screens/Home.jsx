@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ScanLine, Plus, Sprout } from "lucide-react";
+import { ScanLine, Plus, Sprout, X, Check, Pencil, ChefHat, ShoppingCart, Trash2 } from "lucide-react";
 import { DaysBadge, FoodIcon } from "../components.jsx";
 
 function greeting() {
@@ -9,13 +9,17 @@ function greeting() {
   return "Good evening";
 }
 
-export default function Home({ user, items, runningLow, rescued, go, switchTab, addToList, addItems }) {
+export default function Home({ user, items, runningLow, rescued, go, switchTab, addToList, addItems, markUsed, removeItem }) {
   const [search, setSearch] = useState("");
   const [focused, setFocused] = useState(false);
   const [added, setAdded] = useState([]);
+  const [showAll, setShowAll] = useState(false);
+  const [menuItem, setMenuItem] = useState(null);
+  const [toast, setToast] = useState("");
 
-  const expiringSoon = [...items].sort((a, b) => a.days - b.days).slice(0, 3);
-  const thisWeek = items.filter((i) => i.days >= 0 && i.days <= 7).length;
+  const thisWeekItems = items.filter((i) => i.days <= 7).sort((a, b) => a.days - b.days);
+  const thisWeek = thisWeekItems.length;
+  const expiringSoon = showAll ? thisWeekItems : thisWeekItems.slice(0, 3);
   const month = new Date().toISOString().slice(0, 7);
   const savedCount = rescued.filter((date) => date.slice(0, 7) === month).length;
 
@@ -25,6 +29,40 @@ export default function Home({ user, items, runningLow, rescued, go, switchTab, 
 
   const addManually = () => {
     go("pantry", { add: true });
+  };
+
+  const showToast = (text) => {
+    setToast(text);
+    setTimeout(() => setToast(""), 2500);
+  };
+
+  const usedIt = () => {
+    markUsed(menuItem.id);
+    setMenuItem(null);
+    showToast("Nice! One more item saved from going bad 🌱");
+  };
+
+  const editIt = () => {
+    const id = menuItem.id;
+    setMenuItem(null);
+    go("pantry", { edit: id });
+  };
+
+  const cookIt = () => {
+    const name = menuItem.name;
+    setMenuItem(null);
+    go("recipes", { item: name });
+  };
+
+  const listIt = () => {
+    addToList(menuItem.name, "", "mine");
+    setMenuItem(null);
+    showToast("Added to your shopping list 🛒");
+  };
+
+  const deleteIt = () => {
+    removeItem(menuItem.id);
+    setMenuItem(null);
   };
 
   const addRunningLow = (name) => {
@@ -67,7 +105,7 @@ export default function Home({ user, items, runningLow, rescued, go, switchTab, 
               <button
                 key={item.id}
                 style={styles.option}
-                onMouseDown={() => go("pantry", { search: item.name, menu: item.id })}
+                onMouseDown={() => { setMenuItem(item); setSearch(""); }}
               >
                 <span style={styles.optionName}>{item.name}</span>
                 <DaysBadge days={item.days} />
@@ -80,22 +118,30 @@ export default function Home({ user, items, runningLow, rescued, go, switchTab, 
       <section className="card">
         <div className="row">
           <h2 className="grow">Expiring soon</h2>
-          <button className="link" onClick={() => switchTab("pantry")}>See all</button>
+          {thisWeek > 3 && (
+            <button className="link" onClick={() => setShowAll(!showAll)}>
+              {showAll ? "Show less" : `See all ${thisWeek}`}
+            </button>
+          )}
         </div>
         {expiringSoon.map((item) => (
           <button
             key={item.id}
             className="row item-row"
-            onClick={() => go("pantry", { search: item.name, menu: item.id })}
+            onClick={() => setMenuItem(item)}
           >
             <FoodIcon name={item.name} />
             <span className="grow">{item.name}</span>
             <DaysBadge days={item.days} />
           </button>
         ))}
-        <button className="btn" onClick={() => go("recipes", { names: expiringSoon.map((i) => i.name) })}>
-          Cook with these →
-        </button>
+        {thisWeek === 0 ? (
+          <p className="muted small" style={{ margin: 0 }}>Nothing expires this week 🎉</p>
+        ) : (
+          <button className="btn" onClick={() => go("recipes", { names: expiringSoon.map((i) => i.name) })}>
+            Cook with these →
+          </button>
+        )}
       </section>
 
       <div className="two-up">
@@ -125,6 +171,43 @@ export default function Home({ user, items, runningLow, rescued, go, switchTab, 
         <Sprout size={16} /> <b>{savedCount} {savedCount === 1 ? "item" : "items"}</b> saved from going bad this month
         {savedCount > 0 && " 🎉"}
       </div>
+
+      {toast && <div style={styles.toast}>{toast}</div>}
+
+      {menuItem && (
+        <div style={styles.overlay} onClick={() => setMenuItem(null)}>
+          <div className="card" style={styles.popup} onClick={(e) => e.stopPropagation()}>
+            <div style={styles.top}>
+              <div className="row" style={{ width: "auto", flex: 1 }}>
+                <FoodIcon name={menuItem.name} />
+                <div className="grow">
+                  <h2>{menuItem.name}</h2>
+                  <p className="muted small">{menuItem.place || "Pantry"}</p>
+                </div>
+              </div>
+              <button style={styles.close} onClick={() => setMenuItem(null)} aria-label="Close">
+                <X size={20} />
+              </button>
+            </div>
+
+            <button className="btn dark" onClick={usedIt}>
+              <Check size={18} /> Used it
+            </button>
+            <button className="btn" onClick={editIt}>
+              <Pencil size={18} /> Edit item
+            </button>
+            <button className="btn" onClick={cookIt}>
+              <ChefHat size={18} /> Cook with this
+            </button>
+            <button className="btn" onClick={listIt}>
+              <ShoppingCart size={18} /> Add to shopping list
+            </button>
+            <button className="btn" style={styles.delete} onClick={deleteIt}>
+              <Trash2 size={18} /> Delete item
+            </button>
+          </div>
+        </div>
+      )}
     </>
   );
 }
@@ -136,9 +219,8 @@ const styles = {
     gap: 12,
     padding: "20px 20px 22px",
     borderRadius: 20,
-    background: "linear-gradient(135deg, #478a5c, #6fb582)",
+    background: "#2a8c5a",
     color: "#fff",
-    boxShadow: "0 8px 20px rgba(71, 138, 92, 0.25)",
   },
   bannerSmall: { margin: 0, fontSize: 14, opacity: 0.85 },
   bannerTitle: { margin: "2px 0 8px", color: "#fff" },
@@ -151,7 +233,7 @@ const styles = {
     fontSize: 14,
     fontWeight: 600,
   },
-    avatar: {
+  avatar: {
     width: 42,
     height: 42,
     borderRadius: "50%",
@@ -168,8 +250,6 @@ const styles = {
     placeItems: "center",
     textTransform: "uppercase",
   },
-
-  
   searchWrap: { position: "relative" },
   dropdown: {
     position: "absolute",
@@ -198,5 +278,43 @@ const styles = {
     cursor: "pointer",
   },
   optionName: { flex: 1 },
+  overlay: {
+    position: "absolute",
+    inset: 0,
+    background: "rgba(0, 0, 0, 0.4)",
+    display: "flex",
+    alignItems: "flex-end",
+    justifyContent: "center",
+    zIndex: 100,
+    animation: "fadeIn 0.2s ease",
+  },
+  popup: {
+    width: "100%",
+    maxHeight: "90%",
+    overflowY: "auto",
+    gap: 12,
+    padding: 20,
+    borderRadius: "20px 20px 0 0",
+    animation: "slideUp 0.25s ease-out",
+  },
+  top: { display: "flex", alignItems: "center", gap: 12 },
+  close: { border: "none", background: "none", cursor: "pointer", padding: 4 },
+  delete: { color: "#c0392b", borderColor: "#c0392b" },
+  toast: {
+    position: "absolute",
+    bottom: 90,
+    left: "50%",
+    transform: "translateX(-50%)",
+    padding: "12px 18px",
+    borderRadius: 14,
+    background: "#1f2a24",
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: 600,
+    boxShadow: "0 8px 24px rgba(0, 0, 0, 0.2)",
+    animation: "pop 0.35s ease",
+    zIndex: 200,
+    whiteSpace: "nowrap",
+  },
   empty: { margin: 0, padding: "10px 14px" },
 };
