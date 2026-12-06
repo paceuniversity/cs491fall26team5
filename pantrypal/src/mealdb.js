@@ -12,7 +12,7 @@ function namesToTry(name) {
   return [words.join('_'), words.slice(1).join('_'), ...words].filter(Boolean);
 }
 
-export async function findRecipes(pantryItems) {
+export async function findRecipes(pantryItems, cuisineIds) {
   const expiringSoon = [...pantryItems]
     .sort((a, b) => a.days - b.days)
     .slice(0, 4);
@@ -26,6 +26,8 @@ export async function findRecipes(pantryItems) {
       meals = await fetchMealsByIngredient(name);
       if (meals.length > 0) break;
     }
+
+    if (cuisineIds) meals = meals.filter((meal) => cuisineIds.includes(meal.idMeal));
 
     for (const meal of meals.slice(0, 3)) {
       if (seenIds.has(meal.idMeal)) continue;
@@ -77,5 +79,14 @@ export async function getRecipe(id) {
 export async function getCuisineIds(cuisine) {
   const response = await fetch(`${BASE_URL}/filter.php?a=${cuisine}`);
   const data = await response.json();
-  return (data.meals || []).map((meal) => meal.idMeal);
+  const meals = data.meals || [];
+  return meals.map((meal) => meal.idMeal);
+}
+
+export function hasItem(items, name) {
+  const target = name.toLowerCase();
+  return items.some((item) => {
+    const have = item.name.toLowerCase();
+    return have.includes(target) || target.includes(have);
+  });
 }
