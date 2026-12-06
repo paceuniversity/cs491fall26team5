@@ -6,6 +6,8 @@ export default function List({ list, setList, addItems }) {
   const [name, setName] = useState("");
   const [moved, setMoved] = useState(0);
   const [editingId, setEditingId] = useState(null);
+  const [removingId, setRemovingId] = useState(null);
+  const removing = list.find((i) => i.id === removingId);
 
   const toBuy = list.filter((i) => !i.done);
   const gotIt = list.filter((i) => i.done);
@@ -31,8 +33,9 @@ export default function List({ list, setList, addItems }) {
     setList(list.map((i) => (i.id === id ? { ...i, qty: Math.max(1, (i.qty || 1) + amount) } : i)));
   }
 
-  function remove(id) {
-    setList(list.filter((i) => i.id !== id));
+  function confirmRemove() {
+    setList(list.filter((i) => i.id !== removingId));
+    setRemovingId(null);
   }
 
   function moveToPantry() {
@@ -47,7 +50,11 @@ export default function List({ list, setList, addItems }) {
       <div
         key={item.id}
         className="row"
-        style={{ ...styles.row, borderBottom: index === all.length - 1 ? "none" : styles.row.borderBottom }}
+        style={{
+          ...styles.row,
+          borderBottom: index === all.length - 1 ? "none" : styles.row.borderBottom,
+          ...(removingId === item.id && styles.rowRemoving),
+        }}
       >
         <button
           className={item.done ? "check on" : "check"}
@@ -85,7 +92,7 @@ export default function List({ list, setList, addItems }) {
                 ×{item.qty || 1}
               </button>
             )}
-            <button style={styles.remove} onClick={() => remove(item.id)} aria-label="Remove">
+            <button style={styles.remove} onClick={() => setRemovingId(item.id)} aria-label="Remove">
               <X size={16} />
             </button>
           </>
@@ -124,34 +131,87 @@ export default function List({ list, setList, addItems }) {
         </section>
       ) : (
         <>
-          {toBuy.length > 0 && (
-            <>
-              <p className="section-title">To buy · {toBuy.length}</p>
-              <section className="card" style={styles.group}>
-                {toBuy.map(row)}
-              </section>
-            </>
-          )}
-
-          {gotIt.length > 0 && (
-            <>
-              <p className="section-title">Got it · {gotIt.length}</p>
-              <section className="card" style={styles.group}>
-                {gotIt.map(row)}
-              </section>
-              <button className="btn dark" onClick={moveToPantry}>
-                <Refrigerator size={18} /> Move {gotIt.length} to pantry
-              </button>
-            </>
-          )}
+          <section className="card" style={styles.group}>
+            {list.map(row)}
+          </section>
         </>
+      )}
+
+      {removing && (
+        <div style={styles.moveBar}>
+          <div className="grow">
+            <p style={styles.moveTitle}>Remove {removing.name}?</p>
+            <p style={styles.moveText}>This can't be undone.</p>
+          </div>
+          <button style={styles.cancelBtn} onClick={() => setRemovingId(null)}>Cancel</button>
+          <button style={styles.removeBtn} onClick={confirmRemove}>Remove</button>
+        </div>
+      )}
+
+      {!removing && gotIt.length > 0 && (
+        <div style={styles.moveBar}>
+          <div className="grow">
+            <p style={styles.moveTitle}>{gotIt.length} {gotIt.length === 1 ? "item" : "items"} checked</p>
+            <p style={styles.moveText}>Bought them? Add to pantry.</p>
+          </div>
+          <button style={styles.moveBtn} onClick={moveToPantry}>
+            <Refrigerator size={16} /> Move to pantry
+          </button>
+        </div>
       )}
     </div>
   );
 }
 
 const styles = {
-  page: { display: "flex", flexDirection: "column", gap: 12 },
+  page: { display: "flex", flexDirection: "column", gap: 12, flex: 1 },
+  moveBar: {
+    position: "sticky",
+    bottom: 0,
+    marginTop: "auto",
+    display: "flex",
+    alignItems: "center",
+    gap: 12,
+    padding: "12px 12px 12px 16px",
+    borderRadius: 16,
+    background: "var(--ink)",
+    color: "#fff",
+    boxShadow: "0 10px 30px rgba(23, 37, 28, 0.25)",
+    animation: "slideUp 0.25s ease-out",
+  },
+  moveTitle: { fontWeight: 700, fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  rowRemoving: { background: "var(--red-soft)", margin: "0 -16px", padding: "10px 16px", width: "calc(100% + 32px)" },
+  cancelBtn: {
+    padding: "9px 12px",
+    borderRadius: 12,
+    color: "#fff",
+    fontSize: 13,
+    fontWeight: 600,
+    opacity: 0.8,
+    flexShrink: 0,
+  },
+  removeBtn: {
+    padding: "9px 14px",
+    borderRadius: 12,
+    background: "var(--red)",
+    color: "#fff",
+    fontSize: 13,
+    fontWeight: 700,
+    flexShrink: 0,
+  },
+  moveText: { fontSize: 12, opacity: 0.7, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+  moveBtn: {
+    display: "flex",
+    alignItems: "center",
+    gap: 6,
+    padding: "9px 14px",
+    borderRadius: 12,
+    background: "var(--green)",
+    color: "#fff",
+    fontSize: 13,
+    fontWeight: 700,
+    flexShrink: 0,
+  },
   addBar: { display: "flex", gap: 10 },
   addInput: { flex: 1 },
   group: { padding: "4px 16px", gap: 0 },
