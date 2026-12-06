@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Globe, ChevronDown, Check, Clock } from 'lucide-react';
+import { Globe, ChevronDown, Check, Clock, ArrowUpDown, UtensilsCrossed } from 'lucide-react';
 import { Header, daysLabel } from '../components.jsx';
-import { findRecipes, getCuisineIds, getRecipe, hasItem } from '../mealdb.js';
+import { findRecipes, getCuisineIds, getMealIds, getRecipe, hasItem } from '../mealdb.js';
 
 export default function Recipes({ items, go, params }) {
   const toUse = params.item
@@ -13,15 +13,23 @@ export default function Recipes({ items, go, params }) {
   const [loading, setLoading] = useState(true);
   const [cuisine, setCuisine] = useState('All');
   const [cuisineIds, setCuisineIds] = useState(null);
-  const [showCuisines, setShowCuisines] = useState(false);
+  const [meal, setMeal] = useState('All');
+  const [mealIds, setMealIds] = useState(null);
+  const [sort, setSort] = useState('Expiring soon');
+  const [sheet, setSheet] = useState(null);
   const [counts, setCounts] = useState({});
   const cuisines = ['All', 'American', 'Italian', 'Mexican', 'Indian', 'Chinese', 'Japanese', 'Thai', 'French'];
+  const meals = ['All', 'Breakfast', 'Lunch & dinner', 'Dessert'];
+  const sorts = ['Expiring soon', 'Uses most'];
 
   useEffect(() => {
     let active = true;
     setLoading(true);
 
-    findRecipes(toUse, cuisineIds)
+    let onlyIds = cuisineIds;
+    if (mealIds) onlyIds = onlyIds ? onlyIds.filter((id) => mealIds.includes(id)) : mealIds;
+
+    findRecipes(toUse, onlyIds)
       .then((res) => {
         if (active) setRecipes(res);
       })
@@ -35,7 +43,7 @@ export default function Recipes({ items, go, params }) {
     return () => {
       active = false;
     };
-  }, [items, params.item, cuisineIds]);
+  }, [items, params.item, cuisineIds, mealIds]);
 
   useEffect(() => {
     if (cuisine === 'All') {
@@ -46,6 +54,14 @@ export default function Recipes({ items, go, params }) {
   }, [cuisine]);
 
   useEffect(() => {
+    if (meal === 'All') {
+      setMealIds(null);
+      return;
+    }
+    getMealIds(meal).then(setMealIds);
+  }, [meal]);
+
+  useEffect(() => {
     recipes.forEach((recipe) => {
       getRecipe(recipe.id).then((full) => {
         const have = full.ingredients.filter((ing) => hasItem(items, ing.name)).length;
@@ -54,15 +70,30 @@ export default function Recipes({ items, go, params }) {
     });
   }, [recipes]);
 
-  function pickCuisine(c) {
-    setCuisine(c);
-    setShowCuisines(false);
+  const sheets = {
+    sort: { title: 'Sort recipes', options: sorts, value: sort, pick: setSort },
+    cuisine: { title: 'Cuisine', options: cuisines, value: cuisine, pick: setCuisine },
+    meal: { title: 'Meal', options: meals, value: meal, pick: setMeal },
+  };
+  const open = sheets[sheet];
+
+  function pick(option) {
+    open.pick(option);
+    setSheet(null);
   }
+
+  function score(recipe) {
+    const count = counts[recipe.id];
+    return count ? count.have / count.total : 0;
+  }
+
+  let shown = recipes;
+  if (sort === 'Uses most') shown = [...recipes].sort((a, b) => score(b) - score(a));
 
   let subtitle = "Based on what's in your pantry";
   if (params.item) subtitle = `Recipes with ${params.item}`;
   let emptyText = 'No recipes found for your pantry yet.';
-  if (cuisine !== 'All') emptyText = `No ${cuisine} recipes with your pantry yet.`;
+  if (cuisine !== 'All' || meal !== 'All') emptyText = 'No recipes match your filters yet.';
 
   return (
     <>
@@ -71,20 +102,26 @@ export default function Recipes({ items, go, params }) {
         subtitle={subtitle}
       />
 
-      <div className="chips">
-        <button className="pill dark" style={styles.pill} onClick={() => setShowCuisines(true)}>
+      <div style={styles.filters}>
+        <button className="pill dark" style={styles.pill} onClick={() => setSheet('sort')}>
+          <ArrowUpDown size={14} /> {sort} <ChevronDown size={14} />
+        </button>
+        <button className={cuisine === 'All' ? 'pill' : 'pill dark'} style={styles.pill} onClick={() => setSheet('cuisine')}>
           <Globe size={14} /> {cuisine === 'All' ? 'Cuisine' : cuisine} <ChevronDown size={14} />
+        </button>
+        <button className={meal === 'All' ? 'pill' : 'pill dark'} style={styles.pill} onClick={() => setSheet('meal')}>
+          <UtensilsCrossed size={14} /> {meal === 'All' ? 'Meal' : meal} <ChevronDown size={14} />
         </button>
       </div>
 
       {loading && <p className="muted small">Finding recipes…</p>}
 
-      {!loading && recipes.length === 0 && (
+      {!loading && shown.length === 0 && (
         <p className="muted small">{emptyText}</p>
       )}
 
       {!loading &&
-        recipes.map((recipe) => {
+        shown.map((recipe) => {
           const count = counts[recipe.id];
           return (
             <article
@@ -116,14 +153,14 @@ export default function Recipes({ items, go, params }) {
           );
         })}
 
-      {showCuisines && (
-        <div style={styles.overlay} onClick={() => setShowCuisines(false)}>
+      {open && (
+        <div style={styles.overlay} onClick={() => setSheet(null)}>
           <div className="card" style={styles.sheet} onClick={(e) => e.stopPropagation()}>
-            <h2>Cuisine</h2>
-            {cuisines.map((c) => (
-              <button key={c} style={c === cuisine ? styles.picked : styles.option} onClick={() => pickCuisine(c)}>
-                {c}
-                {c === cuisine && <Check size={18} />}
+            <h2>{open.title}</h2>
+            {open.options.map((option) => (
+              <button key={option} style={option === open.value ? styles.picked : styles.option} onClick={() => pick(option)}>
+                {option}
+                {option === open.value && <Check size={18} />}
               </button>
             ))}
           </div>
@@ -165,7 +202,8 @@ const styles = {
   progress: { display: 'flex', alignItems: 'center', gap: 10 },
   track: { flex: 1, height: 5, borderRadius: 3, background: '#eee', overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 3, background: 'var(--green)' },
-  pill: { display: 'inline-flex', alignItems: 'center', gap: 6 },
+  filters: { display: 'flex', gap: 8, overflowX: 'auto', scrollbarWidth: 'none', flexShrink: 0 },
+  pill: { display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 11px', whiteSpace: 'nowrap', flexShrink: 0 },
   overlay: {
     position: 'absolute',
     inset: 0,

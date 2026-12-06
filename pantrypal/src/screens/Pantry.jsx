@@ -61,9 +61,9 @@ function expiredText(days) {
 }
 
 function freshColor(days) {
-  if (days <= 2) return '#e05a4f';
-  if (days <= 5) return '#f0b429';
-  return '#5aa66f';
+  if (days <= 1) return 'var(--red)';
+  if (days <= 3) return 'var(--amber)';
+  return 'var(--green)';
 }
 
 export default function Pantry({ items, addItems, updateItem, removeItem, markUsed, addToList, go, params }) {

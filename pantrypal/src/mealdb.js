@@ -12,7 +12,7 @@ function namesToTry(name) {
   return [words.join('_'), words.slice(1).join('_'), ...words].filter(Boolean);
 }
 
-export async function findRecipes(pantryItems, cuisineIds) {
+export async function findRecipes(pantryItems, onlyIds) {
   const expiringSoon = [...pantryItems]
     .sort((a, b) => a.days - b.days)
     .slice(0, 4);
@@ -27,7 +27,7 @@ export async function findRecipes(pantryItems, cuisineIds) {
       if (meals.length > 0) break;
     }
 
-    if (cuisineIds) meals = meals.filter((meal) => cuisineIds.includes(meal.idMeal));
+    if (onlyIds) meals = meals.filter((meal) => onlyIds.includes(meal.idMeal));
 
     for (const meal of meals.slice(0, 3)) {
       if (seenIds.has(meal.idMeal)) continue;
@@ -76,11 +76,26 @@ export async function getRecipe(id) {
   };
 }
 
-export async function getCuisineIds(cuisine) {
-  const response = await fetch(`${BASE_URL}/filter.php?a=${cuisine}`);
+async function getIds(query) {
+  const response = await fetch(`${BASE_URL}/filter.php?${query}`);
   const data = await response.json();
   const meals = data.meals || [];
   return meals.map((meal) => meal.idMeal);
+}
+
+export function getCuisineIds(cuisine) {
+  return getIds(`a=${cuisine}`);
+}
+
+const MEAL_TYPES = {
+  Breakfast: ['Breakfast'],
+  'Lunch & dinner': ['Beef', 'Chicken', 'Lamb', 'Pork', 'Seafood', 'Pasta', 'Vegetarian', 'Goat'],
+  Dessert: ['Dessert'],
+};
+
+export async function getMealIds(meal) {
+  const lists = await Promise.all(MEAL_TYPES[meal].map((category) => getIds(`c=${category}`)));
+  return lists.flat();
 }
 
 export function hasItem(items, name) {
