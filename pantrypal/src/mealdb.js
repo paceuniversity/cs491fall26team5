@@ -14,8 +14,9 @@ function namesToTry(name) {
 
 export async function findRecipes(pantryItems, onlyIds) {
   const expiringSoon = [...pantryItems]
+    .filter((item) => item.days >= 0)
     .sort((a, b) => a.days - b.days)
-    .slice(0, 4);
+    .slice(0, 8);
 
   const recipes = [];
   const seenIds = new Set();
@@ -29,7 +30,7 @@ export async function findRecipes(pantryItems, onlyIds) {
 
     if (onlyIds) meals = meals.filter((meal) => onlyIds.includes(meal.idMeal));
 
-    for (const meal of meals.slice(0, 3)) {
+    for (const meal of meals.slice(0, 6)) {
       if (seenIds.has(meal.idMeal)) continue;
 
       seenIds.add(meal.idMeal);
@@ -44,6 +45,40 @@ export async function findRecipes(pantryItems, onlyIds) {
   }
 
   return recipes;
+}
+
+let allMeals = null;
+
+export async function browseRecipes(onlyIds) {
+  if (!allMeals) allMeals = await loadAllMeals();
+  const meals = onlyIds ? allMeals.filter((meal) => onlyIds.includes(meal.id)) : allMeals;
+  return [...meals].sort((a, b) => a.title.localeCompare(b.title));
+}
+
+async function loadAllMeals() {
+  const listResponse = await fetch(`${BASE_URL}/list.php?c=list`);
+  const listData = await listResponse.json();
+  const categories = (listData.meals || []).map((c) => c.strCategory);
+
+  const lists = await Promise.all(
+    categories.map(async (category) => {
+      const response = await fetch(`${BASE_URL}/filter.php?c=${category}`);
+      const data = await response.json();
+      return data.meals || [];
+    })
+  );
+
+  const seen = new Set();
+  return lists
+    .flat()
+    .filter((meal) => (seen.has(meal.idMeal) ? false : seen.add(meal.idMeal)))
+    .map((meal) => ({
+      id: meal.idMeal,
+      title: meal.strMeal,
+      photo: meal.strMealThumb,
+      uses: '',
+      days: 99,
+    }));
 }
 
 export async function getRecipe(id) {
