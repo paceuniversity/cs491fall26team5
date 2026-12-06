@@ -74,6 +74,7 @@ export default function App() {
   const [loaded, setLoaded] = useState(false);
   const [rescued, setRescued] = useState([]);
   const [userName, setUserName] = useState("");
+  const [avatar, setAvatar] = useState("");
 
     useEffect(() => {
     onAuthStateChanged(auth, async (user) => {
@@ -88,6 +89,7 @@ export default function App() {
         setItems((saved.data().items || []).map((i) => ({ ...withExpiry(i), id: newId() })));
         setRescued(saved.data().rescued || []);
         setList(saved.data().list || []);
+        setAvatar(saved.data().avatar || "");
       }
       setLoaded(true);
     });
@@ -95,10 +97,10 @@ export default function App() {
 
   useEffect(() => {
     if (loaded) {
-      setDoc(doc(db, "users", auth.currentUser.uid), { items, rescued, list })
+      setDoc(doc(db, "users", auth.currentUser.uid), { items, rescued, list, avatar })
         .catch((err) => console.log("Save failed:", err));
     }
-  }, [items, rescued, list]);
+  }, [items, rescued, list, avatar]);
   const addItems = (newItems) => {
     const added = newItems.map((i) => ({ fresh: 100, ...withExpiry(i), id: newId() }));
     setItems([...items, ...added]);
@@ -126,8 +128,8 @@ export default function App() {
   const app = {
     params: screen.params || {},
     go, back, switchTab,
-    user: { name: userName || auth.currentUser?.displayName || auth.currentUser?.email?.split("@")[0] || "there" },
-    setUserName,
+    user: { name: userName || auth.currentUser?.displayName || auth.currentUser?.email?.split("@")[0] || "there", avatar },
+    setUserName, setAvatar,
     items, addItems, updateItem, removeItem, removeItems, markUsed, rescued,
     list, setList, addToList,
     allergies, setAllergies,

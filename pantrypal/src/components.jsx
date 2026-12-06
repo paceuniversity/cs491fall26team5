@@ -160,3 +160,10 @@ const foodIconStyle = {
   width: 40, height: 40, borderRadius: 12,
   display: 'grid', placeItems: 'center', flexShrink: 0,
 };
+
+export function Avatar({ user }) {
+  if (user.avatar.startsWith("data:")) {
+    return <img src={user.avatar} alt="" style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }} />;
+  }
+  return user.avatar || user.name[0];
+}
