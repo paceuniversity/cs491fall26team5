@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Check } from 'lucide-react';
+import { Check, Share } from 'lucide-react';
 import { Header } from '../components.jsx';
 import { getRecipe, hasItem } from '../mealdb.js';
 import { suggestSwaps } from '../ai.js';
@@ -10,6 +10,7 @@ export default function RecipeDetail({ items, params, back, addToList }) {
   const [added, setAdded] = useState(false);
   const [swaps, setSwaps] = useState({});
   const [finding, setFinding] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     getRecipe(params.id)
@@ -44,6 +45,21 @@ export default function RecipeDetail({ items, params, back, addToList }) {
     setAdded(true);
   };
 
+  async function shareRecipe() {
+    const ingredients = recipe.ingredients.map((ing) => `- ${ing.amount} ${ing.name}`).join('\n');
+    const steps = recipe.steps.map((step, i) => `${i + 1}. ${step}`).join('\n');
+    const text = `${recipe.title}\n\nIngredients:\n${ingredients}\n\nSteps:\n${steps}\n\nShared from PantryPal`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: recipe.title, text });
+      } catch {}
+    } else {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    }
+  }
+
   const swapFor = (name) => swaps[name.toLowerCase()];
 
   async function findSwaps() {
@@ -64,7 +80,15 @@ export default function RecipeDetail({ items, params, back, addToList }) {
 
   return (
     <>
-      <Header title={recipe.title} onBack={back} />
+      <Header
+        title={recipe.title}
+        onBack={back}
+        right={
+          <button className="icon-btn" onClick={shareRecipe} aria-label="Share recipe">
+            {copied ? <Check size={20} /> : <Share size={20} />}
+          </button>
+        }
+      />
 
       <div className="recipe-photo">
         <img src={recipe.photo} alt={recipe.title} />
