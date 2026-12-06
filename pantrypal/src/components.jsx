@@ -2,7 +2,7 @@ import {
   ChevronLeft, Home, Refrigerator, ScanLine, ChefHat, ShoppingCart,
   Apple, Banana, Beef, Carrot, Cherry, Citrus, Croissant, Drumstick, Egg, Fish, Grape, Ham,
   IceCreamCone, LeafyGreen, Milk, Pizza, Salad, Sandwich, Soup, Wheat, Cookie, Coffee, CakeSlice,
-  Candy, Bean, Nut, Wine, CupSoda, Donut, Utensils, Popcorn, Shrimp,
+  Candy, Bean, Nut, Wine, CupSoda, Donut, Utensils, Popcorn, Shrimp, GlassWater, Droplet,
 } from "lucide-react";
 
 export function Header({ title, subtitle, onBack, right }) {
@@ -86,18 +86,42 @@ const TINTS = {
   grains: ['#fbf1e0', '#b7791f'],
   sweets: ['#fbeaf1', '#c2477a'],
   drinks: ['#efebfa', '#6a4fb3'],
+  seasoning: ['#f5eee8', '#8a5a3b'],
+  condiments: ['#fdf0e4', '#c26a1c'],
   other: ['#eef1ee', '#6b786f'],
 };
 
+function Shaker({ size = 24, strokeWidth = 2 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5.5 10.5h13l-1.1 10a1.2 1.2 0 0 1-1.2 1H7.8a1.2 1.2 0 0 1-1.2-1z" />
+      <path d="M7 10.5V7.5a5 5 0 0 1 10 0v3" />
+      <path d="M9.5 6.5h.01M14.5 6.5h.01M12 4.5h.01" />
+    </svg>
+  );
+}
+
 const FOODS = [
+  ['watermelon', Citrus, 'produce'], ['water', GlassWater, 'drinks'],
+  ['extract', Droplet, 'condiments'], ['flavor', Droplet, 'condiments'], ['granola', Wheat, 'grains'], ['chip', Popcorn, 'sweets'],
   ['juice', CupSoda, 'drinks'], ['soda', CupSoda, 'drinks'], ['coffee', Coffee, 'drinks'], ['tea', Coffee, 'drinks'],
   ['wine', Wine, 'drinks'],
   ['ice cream', IceCreamCone, 'sweets'], ['cake', CakeSlice, 'sweets'], ['tiramisu', CakeSlice, 'sweets'],
   ['pie', CakeSlice, 'sweets'], ['cookie', Cookie, 'sweets'], ['donut', Donut, 'sweets'],
   ['chocolate', Candy, 'sweets'], ['candy', Candy, 'sweets'], ['popcorn', Popcorn, 'sweets'],
-  ['peanut', Nut, 'other'], ['almond', Nut, 'other'], ['nut', Nut, 'other'], ['bean', Bean, 'other'],
-  ['milk', Milk, 'dairy'], ['yogurt', Milk, 'dairy'], ['cream', Milk, 'dairy'], ['cheese', Milk, 'dairy'], ['mozzarella', Milk, 'dairy'], ['cheddar', Milk, 'dairy'], ['parmesan', Milk, 'dairy'],
+  ['nutmeg', Shaker, 'seasoning'], ['peanut', Nut, 'other'], ['almond', Nut, 'other'], ['nut', Nut, 'other'], ['bean', Bean, 'other'],
+  ['milk', Milk, 'dairy'], ['yogurt', Milk, 'dairy'], ['yoghurt', Milk, 'dairy'], ['cream', Milk, 'dairy'], ['cheese', Milk, 'dairy'], ['mozzarella', Milk, 'dairy'], ['cheddar', Milk, 'dairy'], ['parmesan', Milk, 'dairy'],
   ['butter', Milk, 'dairy'], ['egg', Egg, 'dairy'],
+  ['garlic powder', Shaker, 'seasoning'], ['onion powder', Shaker, 'seasoning'], ['chili powder', Shaker, 'seasoning'],
+  ['black pepper', Shaker, 'seasoning'], ['peppercorn', Shaker, 'seasoning'], ['red pepper flakes', Shaker, 'seasoning'],
+  ['salt', Shaker, 'seasoning'], ['spice', Shaker, 'seasoning'], ['seasoning', Shaker, 'seasoning'], ['powder', Shaker, 'seasoning'],
+  ['cumin', Shaker, 'seasoning'], ['paprika', Shaker, 'seasoning'], ['cinnamon', Shaker, 'seasoning'],
+  ['oregano', Shaker, 'seasoning'], ['turmeric', Shaker, 'seasoning'], ['nutmeg', Shaker, 'seasoning'],
+  ['vinegar', Droplet, 'condiments'], ['olive oil', Droplet, 'condiments'], [' oil', Droplet, 'condiments'],
+  ['soy sauce', Droplet, 'condiments'], ['ketchup', Droplet, 'condiments'], ['mustard', Droplet, 'condiments'],
+  ['mayo', Droplet, 'condiments'], ['dressing', Droplet, 'condiments'], ['salsa', Droplet, 'condiments'],
+  ['sauce', Droplet, 'condiments'], ['syrup', Droplet, 'condiments'],
   ['chicken', Drumstick, 'meat'], ['turkey', Drumstick, 'meat'], ['beef', Beef, 'meat'], ['steak', Beef, 'meat'],
   ['pork', Ham, 'meat'], ['bacon', Ham, 'meat'], ['ham', Ham, 'meat'], ['sausage', Ham, 'meat'],
   ['shrimp', Shrimp, 'seafood'], ['salmon', Fish, 'seafood'], ['tuna', Fish, 'seafood'], ['fish', Fish, 'seafood'],
@@ -106,7 +130,14 @@ const FOODS = [
   ['carrot', Carrot, 'produce'], ['potato', Carrot, 'produce'], ['spinach', LeafyGreen, 'produce'],
   ['lettuce', LeafyGreen, 'produce'], ['kale', LeafyGreen, 'produce'], ['broccoli', LeafyGreen, 'produce'],
   ['avocado', Salad, 'produce'], ['tomato', Salad, 'produce'], ['cucumber', Salad, 'produce'], ['pepper', Salad, 'produce'],
+  ['scallion', LeafyGreen, 'produce'], ['green onion', LeafyGreen, 'produce'], ['cilantro', LeafyGreen, 'produce'],
+  ['parsley', LeafyGreen, 'produce'], ['basil', LeafyGreen, 'produce'], ['mint', LeafyGreen, 'produce'], ['herb', LeafyGreen, 'produce'],
   ['onion', Salad, 'produce'], ['garlic', Salad, 'produce'], ['mushroom', Salad, 'produce'], ['salad', Salad, 'produce'],
+  ['peach', Apple, 'produce'], ['pear', Apple, 'produce'], ['plum', Apple, 'produce'], ['melon', Citrus, 'produce'],
+  ['pineapple', Citrus, 'produce'], ['mango', Citrus, 'produce'], ['pea', Bean, 'produce'], ['green bean', Bean, 'produce'],
+  ['edamame', Bean, 'produce'], ['zucchini', Salad, 'produce'], ['squash', Salad, 'produce'], ['celery', LeafyGreen, 'produce'],
+  ['cabbage', LeafyGreen, 'produce'], ['cauliflower', LeafyGreen, 'produce'], ['asparagus', LeafyGreen, 'produce'],
+  ['vegetable', Salad, 'produce'], ['veggie', Salad, 'produce'], ['corn', Salad, 'produce'],
   ['bread', Croissant, 'grains'], ['bagel', Croissant, 'grains'], ['croissant', Croissant, 'grains'],
   ['tortilla', Sandwich, 'grains'], ['pizza', Pizza, 'grains'], ['rice', Wheat, 'grains'], ['pasta', Wheat, 'grains'],
   ['spaghetti', Wheat, 'grains'], ['oat', Wheat, 'grains'], ['cereal', Wheat, 'grains'], ['flour', Wheat, 'grains'],
