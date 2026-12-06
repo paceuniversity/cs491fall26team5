@@ -80,10 +80,20 @@ export default function Pantry({ items, addItems, updateItem, removeItem, markUs
 
   const [menuItem, setMenuItem] = useState(items.find((i) => i.id === params.menu) || null);
   const [search, setSearch] = useState(params.search || '');
+  const [query, setQuery] = useState(params.search || '');
+  const [focused, setFocused] = useState(false);
   const [leaving, setLeaving] = useState(null);
   const [toast, setToast] = useState('');
 
-  const shown = items.filter((item) => item.name.toLowerCase().includes(search.toLowerCase()));
+  const shown = items.filter((item) => item.name.toLowerCase().includes(query.toLowerCase()));
+  const matches = search
+    ? items.filter((item) => item.name.toLowerCase().includes(search.toLowerCase())).slice(0, 5)
+    : [];
+
+  function clearSearch() {
+    setSearch('');
+    setQuery('');
+  }
   const expired = shown.filter((item) => item.days < 0);
   const fresh = shown.filter((item) => item.days >= 0);
 
@@ -254,22 +264,47 @@ export default function Pantry({ items, addItems, updateItem, removeItem, markUs
       <Header title="My pantry" subtitle={`${items.length} items`} />
 
       <div style={styles.searchBox}>
-        <Search size={18} color="#999" />
-        <input
-          style={styles.searchInput}
-          placeholder="Search your pantry…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+        <form onSubmit={(e) => { e.preventDefault(); setQuery(search); e.target.querySelector('input').blur(); }}>
+          <Search size={18} style={styles.searchIcon} />
+          <input
+            placeholder="Search your pantry…"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              if (!e.target.value) setQuery('');
+            }}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            style={{ paddingLeft: 42, paddingRight: search ? 44 : undefined }}
+          />
+        </form>
         {search && (
-          <button style={styles.close} onClick={() => setSearch('')} aria-label="Clear search">
+          <button style={styles.clearSearch} onClick={clearSearch} aria-label="Clear search">
             <X size={16} />
           </button>
         )}
+
+        {search && focused && (
+          <div style={styles.dropdown}>
+            {matches.length === 0 && (
+              <p className="muted small" style={styles.dropdownEmpty}>No items match "{search}"</p>
+            )}
+            {matches.map((item) => (
+              <button
+                key={item.id}
+                style={styles.matchOption}
+                onMouseDown={() => { setMenuItem(item); clearSearch(); }}
+              >
+                <span style={{ flex: 1 }}>{item.name}</span>
+                <DaysBadge days={item.days} />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      {search && shown.length === 0 && (
-        <p className="muted small" style={{ margin: 0 }}>No items match "{search}".</p>
+      {query && shown.length === 0 && (
+        <p className="muted small" style={{ margin: 0 }}>No items match "{query}".</p>
       )}
 
       {expired.length > 0 && (
@@ -481,23 +516,53 @@ export default function Pantry({ items, addItems, updateItem, removeItem, markUs
 }
 
 const styles = {
-  searchBox: {
+  searchBox: { position: 'relative' },
+  searchIcon: {
+    position: 'absolute',
+    left: 14,
+    top: '50%',
+    transform: 'translateY(-50%)',
+    color: '#a3ada6',
+    pointerEvents: 'none',
+  },
+  dropdown: {
+    position: 'absolute',
+    top: 'calc(100% + 6px)',
+    left: 0,
+    right: 0,
+    background: '#fff',
+    border: '1px solid #e5e5e5',
+    borderRadius: 12,
+    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
+    overflow: 'hidden',
+    zIndex: 50,
+  },
+  matchOption: {
     display: 'flex',
     alignItems: 'center',
-    gap: 8,
-    padding: '0 14px',
-    border: '1px solid #ddd',
-    borderRadius: 12,
-    background: '#fff',
-  },
-  searchInput: {
-    flex: 1,
+    gap: 10,
+    width: '100%',
+    padding: '10px 14px',
     border: 'none',
-    outline: 'none',
-    background: 'none',
-    padding: '12px 0',
+    borderBottom: '1px solid #f0f0f0',
+    background: '#fff',
     fontSize: 15,
     fontFamily: 'inherit',
+    textAlign: 'left',
+    cursor: 'pointer',
+  },
+  dropdownEmpty: { margin: 0, padding: '10px 14px' },
+  clearSearch: {
+    position: 'absolute',
+    right: 8,
+    top: '50%',
+    transform: 'translateY(-50%)',
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    display: 'grid',
+    placeItems: 'center',
+    color: 'var(--muted)',
   },
   delete: { color: '#c0392b', borderColor: '#c0392b' },
   expiredCard: { background: 'var(--red-soft)', border: 'none', boxShadow: 'none' },
