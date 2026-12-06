@@ -2,17 +2,23 @@ import { useState } from "react";
 import { ScanLine, Plus, Sprout, X, Check, Pencil, ChefHat, ShoppingCart, Trash2, Search } from "lucide-react";
 import { DaysBadge, FoodIcon } from "../components.jsx";
 
+const LEVELS = [
+  { id: "full", label: "Full" },
+  { id: "half", label: "Half" },
+  { id: "low", label: "Low" },
+];
+
 function expiredText(days) {
   if (days === -1) return "Expired yesterday";
   return `Expired ${-days} days ago`;
 }
 
 
-export default function Home({ user, items, runningLow, rescued, go, switchTab, addToList, addItems, markUsed, removeItem }) {
+export default function Home({ user, items, list = [], rescued, go, switchTab, addToList, addItems, markUsed, removeItem, updateItem }) {
   const [search, setSearch] = useState("");
   const [focused, setFocused] = useState(false);
-  const [added, setAdded] = useState([]);
   const [showAll, setShowAll] = useState(false);
+  const [showAllLow, setShowAllLow] = useState(false);
   const [menuItem, setMenuItem] = useState(null);
   const [toast, setToast] = useState("");
 
@@ -65,9 +71,18 @@ export default function Home({ user, items, runningLow, rescued, go, switchTab, 
     setMenuItem(null);
   };
 
-  const addRunningLow = (name) => {
-    addToList(name, "", "ranOut");
-    setAdded([...added, name]);
+  const lowItems = items.filter((i) => i.level === "low" && i.days >= 0).sort((a, b) => a.days - b.days);
+  const runningLow = showAllLow ? lowItems : lowItems.slice(0, 3);
+  const onList = (name) => list.some((i) => i.name === name && !i.done);
+
+  const addRunningLow = (item) => {
+    addToList(item.name, "Running low", "ranOut");
+    showToast(`Added ${item.name} to your shopping list 🛒`);
+  };
+
+  const setLevel = (level) => {
+    updateItem(menuItem.id, { level });
+    setMenuItem({ ...menuItem, level });
   };
 
   return (
@@ -181,17 +196,38 @@ export default function Home({ user, items, runningLow, rescued, go, switchTab, 
       </div>
 
       <section className="card">
-        <h2>Running low</h2>
-        {runningLow.map((item) => (
-          <div key={item.name} className="row">
-            <span className="grow">{item.name} · {item.note}</span>
-            {added.includes(item.name) ? (
-              <span className="muted small">Added ✓</span>
-            ) : (
-              <button className="link" onClick={() => addRunningLow(item.name)}>+ Add to list</button>
-            )}
-          </div>
-        ))}
+        <div className="row">
+          <h2 className="grow">Running low</h2>
+          {lowItems.length > 3 && (
+            <button className="link" onClick={() => setShowAllLow(!showAllLow)}>
+              {showAllLow ? "Show less" : `See all ${lowItems.length}`}
+            </button>
+          )}
+        </div>
+        {runningLow.length === 0 ? (
+          <p className="muted small" style={{ lineHeight: 1.5 }}>
+            Nothing is running low. Tap any item and set how much is left to see it here.
+          </p>
+        ) : (
+          runningLow.map((item) => (
+            <div key={item.id} className="row" style={{ padding: "2px 0" }}>
+              <FoodIcon name={item.name} />
+              <button className="grow" style={{ textAlign: "left", minWidth: 0 }} onClick={() => setMenuItem(item)}>
+                <p>{item.name}</p>
+                <p className="muted small" style={styles.oneLine}>
+                  {item.place || "Pantry"} · {item.days === 0 ? "expires today" : `${item.days} ${item.days === 1 ? "day" : "days"} left`}
+                </p>
+              </button>
+              {onList(item.name) ? (
+                <span style={styles.onListTag}><Check size={13} /> Added</span>
+              ) : (
+                <button style={styles.addListBtn} onClick={() => addRunningLow(item)}>
+                  <Plus size={14} /> Add
+                </button>
+              )}
+            </div>
+          ))
+        )}
       </section>
 
       <div className="impact">
@@ -215,6 +251,21 @@ export default function Home({ user, items, runningLow, rescued, go, switchTab, 
               <button style={styles.close} onClick={() => setMenuItem(null)} aria-label="Close">
                 <X size={20} />
               </button>
+            </div>
+
+            <div style={styles.levelBlock}>
+              <span style={styles.levelLabel}>How much is left?</span>
+              <div className="segmented">
+                {LEVELS.map((l) => (
+                  <button
+                    key={l.id}
+                    className={(menuItem.level || "full") === l.id ? "on" : ""}
+                    onClick={() => setLevel(l.id)}
+                  >
+                    {l.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <button className="btn dark" onClick={usedIt}>
@@ -313,6 +364,41 @@ const styles = {
     cursor: "pointer",
   },
   optionName: { flex: 1 },
+  levelBlock: { display: "flex", flexDirection: "column", gap: 8, padding: "4px 0 6px" },
+  levelLabel: { fontSize: 13, fontWeight: 600, color: "var(--muted)" },
+  levelTag: {
+    marginLeft: 8,
+    padding: "2px 8px",
+    borderRadius: 999,
+    fontSize: 11,
+    fontWeight: 700,
+    verticalAlign: "middle",
+  },
+  oneLine: { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+  addListBtn: {
+    display: "flex",
+    alignItems: "center",
+    gap: 4,
+    padding: "6px 12px",
+    borderRadius: 999,
+    border: "1.5px solid var(--line)",
+    color: "var(--green)",
+    fontSize: 13,
+    fontWeight: 600,
+    flexShrink: 0,
+  },
+  onListTag: {
+    display: "flex",
+    alignItems: "center",
+    gap: 4,
+    padding: "6px 12px",
+    borderRadius: 999,
+    background: "var(--green-soft)",
+    color: "var(--green)",
+    fontSize: 13,
+    fontWeight: 600,
+    flexShrink: 0,
+  },
   expiredCard: { background: "var(--red-soft)", border: "none", boxShadow: "none" },
   expiredTop: { display: "flex", alignItems: "baseline", justifyContent: "space-between" },
   tossBtn: {

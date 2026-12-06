@@ -49,6 +49,12 @@ const QUICK_DATES = [
   { label: '1 month', days: 30 },
 ];
 
+const LEVELS = [
+  { id: 'full', label: 'Full' },
+  { id: 'half', label: 'Half' },
+  { id: 'low', label: 'Low' },
+];
+
 const PLACES = ['Fridge', 'Freezer', 'Pantry', 'Counter'];
 
 function placeOf(item) {
@@ -250,6 +256,12 @@ export default function Pantry({ items, addItems, updateItem, removeItem, markUs
     showToast('Added to your shopping list 🛒');
   }
 
+  function setLevel(level) {
+    updateItem(menuItem.id, { level });
+    setMenuItem({ ...menuItem, level });
+    if (level === 'low') showToast(`${menuItem.name} added to Running low`);
+  }
+
   function closeMenu() {
     setMenuItem(null);
   }
@@ -349,6 +361,12 @@ export default function Pantry({ items, addItems, updateItem, removeItem, markUs
                 <FoodIcon name={item.name} />
                 <div className="grow">
                   <span>{item.name}</span>
+                  {item.level === 'half' && (
+                    <span style={{ ...styles.levelTag, background: '#eef1ee', color: 'var(--muted)' }}>Half left</span>
+                  )}
+                  {item.level === 'low' && (
+                    <span style={{ ...styles.levelTag, background: 'var(--amber-soft)', color: 'var(--amber)' }}>Low</span>
+                  )}
                   <div style={styles.barTrack}>
                     <div
                       style={{
@@ -374,10 +392,31 @@ export default function Pantry({ items, addItems, updateItem, removeItem, markUs
         <div style={styles.overlay} onClick={closeMenu}>
           <div className="card" style={styles.popup} onClick={(e) => e.stopPropagation()}>
             <div style={styles.top}>
-              <h2 style={{ margin: 0 }}>{menuItem.name}</h2>
+              <div className="row" style={{ width: 'auto', flex: 1 }}>
+                <FoodIcon name={menuItem.name} />
+                <div className="grow">
+                  <h2 style={{ margin: 0 }}>{menuItem.name}</h2>
+                  <p className="muted small">{menuItem.place || 'Pantry'}</p>
+                </div>
+              </div>
               <button style={styles.close} onClick={closeMenu} aria-label="Close">
                 <X size={20} />
               </button>
+            </div>
+
+            <div style={styles.levelBlock}>
+              <span style={styles.levelLabel}>How much is left?</span>
+              <div className="segmented">
+                {LEVELS.map((l) => (
+                  <button
+                    key={l.id}
+                    className={(menuItem.level || 'full') === l.id ? 'on' : ''}
+                    onClick={() => setLevel(l.id)}
+                  >
+                    {l.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <button className="btn dark" onClick={usedFromMenu}>
@@ -565,6 +604,16 @@ const styles = {
     color: 'var(--muted)',
   },
   delete: { color: '#c0392b', borderColor: '#c0392b' },
+  levelBlock: { display: 'flex', flexDirection: 'column', gap: 8, padding: '4px 0 6px' },
+  levelLabel: { fontSize: 13, fontWeight: 600, color: 'var(--muted)' },
+  levelTag: {
+    marginLeft: 8,
+    padding: '2px 8px',
+    borderRadius: 999,
+    fontSize: 11,
+    fontWeight: 700,
+    verticalAlign: 'middle',
+  },
   expiredCard: { background: 'var(--red-soft)', border: 'none', boxShadow: 'none' },
   tossBtn: {
     padding: '6px 14px',
