@@ -5,7 +5,17 @@ import { Header, FoodIcon, DaysBadge } from '../components.jsx';
 import { readItem } from '../ai.js';
 
 function dateIn(days) {
-  return new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${month}-${day}`;
+}
+
+function daysUntil(date) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.round((new Date(date + 'T00:00') - today) / 86400000);
 }
 
 function niceDate(date) {
@@ -25,9 +35,7 @@ function dayNumber(date) {
 }
 
 function daysLeftText(date) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const days = Math.round((new Date(date + 'T00:00') - today) / 86400000);
+  const days = daysUntil(date);
   if (days < 0) return `Expired ${-days} ${days === -1 ? 'day' : 'days'} ago`;
   if (days === 0) return 'Expires today';
   if (days === 1) return 'Expires tomorrow';
@@ -45,6 +53,11 @@ const PLACES = ['Fridge', 'Freezer', 'Pantry', 'Counter'];
 
 function placeOf(item) {
   return PLACES.includes(item.place) ? item.place : 'Pantry';
+}
+
+function expiredText(days) {
+  if (days === -1) return 'Expired yesterday';
+  return `Expired ${-days} days ago`;
 }
 
 function freshColor(days) {
@@ -71,6 +84,8 @@ export default function Pantry({ items, addItems, updateItem, removeItem, markUs
   const [toast, setToast] = useState('');
 
   const shown = items.filter((item) => item.name.toLowerCase().includes(search.toLowerCase()));
+  const expired = shown.filter((item) => item.days < 0);
+  const fresh = shown.filter((item) => item.days >= 0);
 
   useEffect(() => {
     if (stream && videoRef.current) videoRef.current.srcObject = stream;
@@ -100,16 +115,16 @@ export default function Pantry({ items, addItems, updateItem, removeItem, markUs
     setEditing(item.id);
     setName(item.name);
     setPlace(item.place || 'Fridge');
-    setDate(dateIn(item.days));
+    setDate(item.expires || dateIn(item.days));
     setOpen(true);
   }
 
   function save() {
-    const days = Math.ceil((new Date(date) - new Date()) / 86400000);
+    const days = daysUntil(date);
     if (editing) {
-      updateItem(editing, { name, place, days });
+      updateItem(editing, { name, place, days, expires: date });
     } else {
-      addItems([{ name, place, days }]);
+      addItems([{ name, place, days, expires: date }]);
     }
     close();
   }
@@ -193,6 +208,15 @@ export default function Pantry({ items, addItems, updateItem, removeItem, markUs
     }, 250);
   }
 
+  function toss(item) {
+    setLeaving(item.id);
+    setTimeout(() => {
+      removeItem(item.id);
+      setLeaving(null);
+      showToast(`Removed ${item.name}`);
+    }, 250);
+  }
+
   function usedFromMenu() {
     const id = menuItem.id;
     setLeaving(id);
@@ -248,8 +272,31 @@ export default function Pantry({ items, addItems, updateItem, removeItem, markUs
         <p className="muted small" style={{ margin: 0 }}>No items match "{search}".</p>
       )}
 
+      {expired.length > 0 && (
+        <section className="card" style={styles.expiredCard}>
+          <div style={styles.groupTop}>
+            <h2 style={{ margin: 0, color: 'var(--red)' }}>Expired</h2>
+            <span className="small" style={{ color: 'var(--red)' }}>{expired.length}</span>
+          </div>
+          {expired.map((item) => (
+            <div
+              key={item.id}
+              className="row"
+              style={{ padding: '4px 0', animation: leaving === item.id ? 'fadeOut 0.25s ease forwards' : 'none' }}
+            >
+              <FoodIcon name={item.name} />
+              <div className="grow" onClick={() => setMenuItem(item)} style={{ cursor: 'pointer' }}>
+                <p>{item.name}</p>
+                <p className="small" style={{ color: 'var(--red)' }}>{expiredText(item.days)}</p>
+              </div>
+              <button style={styles.tossBtn} onClick={() => toss(item)}>Toss</button>
+            </div>
+          ))}
+        </section>
+      )}
+
       {PLACES.map((spot) => {
-        const group = shown.filter((item) => placeOf(item) === spot);
+        const group = fresh.filter((item) => placeOf(item) === spot);
         if (group.length === 0) return null;
         return (
           <section key={spot} className="card">
@@ -453,6 +500,16 @@ const styles = {
     fontFamily: 'inherit',
   },
   delete: { color: '#c0392b', borderColor: '#c0392b' },
+  expiredCard: { background: 'var(--red-soft)', border: 'none', boxShadow: 'none' },
+  tossBtn: {
+    padding: '6px 14px',
+    borderRadius: 999,
+    border: '1.5px solid var(--red)',
+    color: 'var(--red)',
+    fontSize: 13,
+    fontWeight: 600,
+    flexShrink: 0,
+  },
   groupTop: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' },
   barTrack: { height: 5, marginTop: 6, borderRadius: 3, background: '#eee', overflow: 'hidden' },
   bar: { height: '100%', borderRadius: 3, transition: 'width 0.3s ease' },
@@ -590,16 +647,15 @@ const styles = {
     fontWeight: 800,
     color: 'var(--ink)',
   },
-  quickRow: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 },
+  quickRow: { display: 'flex', gap: 8, flexWrap: 'wrap' },
   quick: {
-    padding: '7px 0',
+    padding: '6px 12px',
     borderRadius: 999,
     border: '1.5px solid var(--line)',
     background: '#fff',
     fontSize: 13,
     fontWeight: 600,
     color: 'var(--muted)',
-    textAlign: 'center',
   },
   quickOn: { borderColor: '#2a8c5a', background: 'var(--green-soft)', color: '#2a8c5a' },
   dateInput: {

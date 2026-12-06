@@ -38,6 +38,25 @@ function newId() {
   return Date.now() + "-" + Math.random().toString(36).slice(2);
 }
 
+function dateIn(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${month}-${day}`;
+}
+
+function daysUntil(date) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.round((new Date(date + "T00:00") - today) / 86400000);
+}
+
+function withExpiry(item) {
+  const expires = item.expires || dateIn(item.days ?? 7);
+  return { ...item, expires, days: daysUntil(expires) };
+}
+
 export default function App() {
   const lastPage = JSON.parse(localStorage.getItem("page"));
   const [stack, setStack] = useState(lastPage || [{ name: "login" }]);
@@ -66,7 +85,7 @@ export default function App() {
       setStack((current) => (current[0].name === "login" ? [{ name: "home" }] : current));
       const saved = await getDoc(doc(db, "users", user.uid));
       if (saved.exists()) {
-        setItems((saved.data().items || []).map((i) => ({ ...i, id: newId() })));
+        setItems((saved.data().items || []).map((i) => ({ ...withExpiry(i), id: newId() })));
         setRescued(saved.data().rescued || []);
         setList(saved.data().list || []);
       }
@@ -81,12 +100,17 @@ export default function App() {
     }
   }, [items, rescued, list]);
   const addItems = (newItems) => {
-    const added = newItems.map((i) => ({ fresh: 100, ...i, id: newId() }));
+    const added = newItems.map((i) => ({ fresh: 100, ...withExpiry(i), id: newId() }));
     setItems([...items, ...added]);
     return added;
   };
   const updateItem = (id, changes) =>
-    setItems(items.map((i) => (i.id === id ? { ...i, ...changes } : i)));
+    setItems(items.map((i) => {
+      if (i.id !== id) return i;
+      const updated = { ...i, ...changes };
+      if (changes.days !== undefined && !changes.expires) updated.expires = dateIn(changes.days);
+      return withExpiry(updated);
+    }));
   const removeItem = (id) => setItems(items.filter((i) => i.id !== id));
   const removeItems = (ids) => setItems(items.filter((i) => !ids.includes(i.id)));
   const markUsed = (id) => {
