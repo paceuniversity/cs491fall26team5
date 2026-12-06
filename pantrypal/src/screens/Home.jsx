@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ScanLine, Plus, Sprout, X, Check, Pencil, ChefHat, ShoppingCart, Trash2 } from "lucide-react";
+import { ScanLine, Plus, Sprout, X, Check, Pencil, ChefHat, ShoppingCart, Trash2, Search } from "lucide-react";
 import { DaysBadge, FoodIcon } from "../components.jsx";
 
 function expiredText(days) {
@@ -91,7 +91,9 @@ export default function Home({ user, items, runningLow, rescued, go, switchTab, 
 
       <div style={styles.searchWrap}>
         <form onSubmit={(e) => { e.preventDefault(); go("pantry", { search }); }}>
+          <Search size={18} style={styles.searchIcon} />
           <input
+            style={{ paddingLeft: 42 }}
             placeholder="Search your pantry…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -276,6 +278,14 @@ const styles = {
     textTransform: "uppercase",
   },
   searchWrap: { position: "relative" },
+  searchIcon: {
+    position: "absolute",
+    left: 14,
+    top: "50%",
+    transform: "translateY(-50%)",
+    color: "#a3ada6",
+    pointerEvents: "none",
+  },
   dropdown: {
     position: "absolute",
     top: "calc(100% + 6px)",
