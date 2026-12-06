@@ -64,3 +64,16 @@ export async function readReceipt(photoUrl) {
   return JSON.parse(result.response.text());
 }
 
+export async function suggestSwaps(missing, pantry) {
+  const text = `I want to cook a recipe but I'm missing: ${missing}.
+Here's what I have: ${pantry}.
+For each missing item, suggest one swap a cook would actually use, with a similar taste or texture.
+Only pick something from my list if a real cook would make that swap. Don't force it.
+Otherwise suggest a common store item instead, like capers for olives or dill for parsley.
+Skip items that have no good swap, like the main meat or fish.
+Reply with only JSON like:
+[{"missing": "tortillas", "swap": "pita bread"}]`;
+
+  const result = await model.generateContent(text);
+  return JSON.parse(result.response.text());
+}

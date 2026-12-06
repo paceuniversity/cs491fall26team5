@@ -1,12 +1,15 @@
 import { useState, useEffect } from 'react';
 import { Check } from 'lucide-react';
 import { Header } from '../components.jsx';
-import { getRecipe } from '../mealdb.js';
+import { getRecipe, hasItem } from '../mealdb.js';
+import { suggestSwaps } from '../ai.js';
 
 export default function RecipeDetail({ items, params, back, addToList }) {
   const [recipe, setRecipe] = useState(null);
   const [failed, setFailed] = useState(false);
   const [added, setAdded] = useState(false);
+  const [swaps, setSwaps] = useState({});
+  const [finding, setFinding] = useState(false);
 
   useEffect(() => {
     getRecipe(params.id)
@@ -14,13 +17,7 @@ export default function RecipeDetail({ items, params, back, addToList }) {
       .catch(() => setFailed(true));
   }, [params.id]);
 
-  const inPantry = (name) => {
-    const target = name.toLowerCase();
-    return items.some((item) => {
-      const have = item.name.toLowerCase();
-      return have.includes(target) || target.includes(have);
-    });
-  };
+  const inPantry = (name) => hasItem(items, name);
 
   if (failed) {
     return (
@@ -47,6 +44,24 @@ export default function RecipeDetail({ items, params, back, addToList }) {
     setAdded(true);
   };
 
+  const swapFor = (name) => swaps[name.toLowerCase()];
+
+  async function findSwaps() {
+    setFinding(true);
+    try {
+      const pantryNames = items.map((item) => item.name).join(', ');
+      const list = await suggestSwaps(missingNames, pantryNames);
+      const found = {};
+      list.forEach((swap) => {
+        found[swap.missing.toLowerCase()] = swap.swap;
+      });
+      setSwaps(found);
+    } catch {
+      setSwaps({});
+    }
+    setFinding(false);
+  }
+
   return (
     <>
       <Header title={recipe.title} onBack={back} />
@@ -60,7 +75,10 @@ export default function RecipeDetail({ items, params, back, addToList }) {
       {recipe.ingredients.map((ing) => (
         <div key={ing.name} className="row">
           {inPantry(ing.name) ? <Check size={16} /> : <span className="pill small">missing</span>}
-          <span className="grow">{ing.name}</span>
+          <span className="grow">
+            {ing.name}
+            {swapFor(ing.name) && <span style={styles.swap}>try {swapFor(ing.name)}</span>}
+          </span>
           <span className="muted small">{ing.amount}</span>
         </div>
       ))}
@@ -68,6 +86,12 @@ export default function RecipeDetail({ items, params, back, addToList }) {
       {missing.length > 0 && (
         <button className="link" onClick={addMissing} disabled={added}>
           {added ? 'Added to shopping list' : '+ Add missing to shopping list'}
+        </button>
+      )}
+
+      {missing.length > 0 && (
+        <button style={styles.swapButton} onClick={findSwaps} disabled={finding}>
+          {finding ? 'Finding swaps…' : 'Suggest swaps for missing items'}
         </button>
       )}
 
@@ -81,3 +105,32 @@ export default function RecipeDetail({ items, params, back, addToList }) {
     </>
   );
 }
+
+const styles = {
+  swapButton: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    padding: '12px 16px',
+    border: 'none',
+    borderRadius: 14,
+    background: '#efebfa',
+    color: '#6a4fb3',
+    fontSize: 15,
+    fontWeight: 600,
+    fontFamily: 'inherit',
+    cursor: 'pointer',
+  },
+  swap: {
+    display: 'block',
+    width: 'fit-content',
+    marginTop: 4,
+    padding: '2px 10px',
+    borderRadius: 999,
+    background: '#efebfa',
+    color: '#6a4fb3',
+    fontSize: 13,
+    fontWeight: 600,
+  },
+};
