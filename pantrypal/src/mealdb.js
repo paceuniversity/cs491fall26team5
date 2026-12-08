@@ -12,39 +12,48 @@ function namesToTry(name) {
   return [words.join('_'), words.slice(1).join('_'), ...words].filter(Boolean);
 }
 
+async function mealsForItem(item) {
+  for (const name of namesToTry(item.name)) {
+    const meals = await fetchMealsByIngredient(name);
+    if (meals.length > 0) return meals;
+  }
+  return [];
+}
+
 export async function findRecipes(pantryItems, onlyIds) {
-  const expiringSoon = [...pantryItems]
-    .filter((item) => item.days >= 0)
-    .sort((a, b) => a.days - b.days)
-    .slice(0, 8);
+  const fresh = pantryItems.filter((item) => item.days >= 0);
+  const lists = await Promise.all(fresh.map(mealsForItem));
 
-  const recipes = [];
-  const seenIds = new Set();
-
-  for (const item of expiringSoon) {
-    let meals = [];
-    for (const name of namesToTry(item.name)) {
-      meals = await fetchMealsByIngredient(name);
-      if (meals.length > 0) break;
-    }
-
+  const found = {};
+  fresh.forEach((item, i) => {
+    let meals = lists[i];
     if (onlyIds) meals = meals.filter((meal) => onlyIds.includes(meal.idMeal));
 
-    for (const meal of meals.slice(0, 6)) {
-      if (seenIds.has(meal.idMeal)) continue;
-
-      seenIds.add(meal.idMeal);
-      recipes.push({
-        id: meal.idMeal,
-        title: meal.strMeal,
-        photo: meal.strMealThumb,
-        uses: item.name,
-        days: item.days,
-      });
+    for (const meal of meals) {
+      const recipe = found[meal.idMeal];
+      if (!recipe) {
+        found[meal.idMeal] = { id: meal.idMeal, title: meal.strMeal, photo: meal.strMealThumb, uses: item.name, days: item.days, matches: 1 };
+      } else {
+        recipe.matches += 1;
+        if (item.days < recipe.days) {
+          recipe.uses = item.name;
+          recipe.days = item.days;
+        }
+      }
     }
-  }
+  });
 
-  return recipes;
+  const best = (a, b) => b.matches - a.matches || a.days - b.days;
+  const picked = new Set();
+
+  fresh.forEach((item, i) => {
+    const top = lists[i].map((meal) => found[meal.idMeal]).filter(Boolean).sort(best)[0];
+    if (top) picked.add(top);
+  });
+
+  const rest = Object.values(found).filter((recipe) => !picked.has(recipe)).sort(best);
+  const extra = rest.slice(0, Math.max(0, 30 - picked.size));
+  return [...picked, ...extra].sort(best);
 }
 
 let allMeals = null;
@@ -63,6 +72,7 @@ async function loadAllMeals() {
   const lists = await Promise.all(
     categories.map(async (category) => {
       const response = await fetch(`${BASE_URL}/filter.php?c=${category}`);
+      if (!response.ok) return [];
       const data = await response.json();
       return data.meals || [];
     })
@@ -113,13 +123,21 @@ export async function getRecipe(id) {
 
 async function getIds(query) {
   const response = await fetch(`${BASE_URL}/filter.php?${query}`);
+  if (!response.ok) return [];
   const data = await response.json();
   const meals = data.meals || [];
   return meals.map((meal) => meal.idMeal);
 }
 
-export function getCuisineIds(cuisine) {
-  return getIds(`a=${cuisine}`);
+const COUNTRIES = {
+  American: 'United States', Italian: 'Italy', Mexican: 'Mexico', Indian: 'India',
+  Chinese: 'China', Japanese: 'Japan', Thai: 'Thailand', French: 'France',
+};
+
+export async function getCuisineIds(cuisine) {
+  const ids = await getIds(`a=${cuisine}`);
+  if (ids.length > 0) return ids;
+  return getIds(`a=${encodeURIComponent(COUNTRIES[cuisine])}`);
 }
 
 const MEAL_TYPES = {
