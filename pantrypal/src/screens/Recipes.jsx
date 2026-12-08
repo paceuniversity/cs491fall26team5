@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Globe, ChevronDown, Check, Clock, ArrowUpDown, UtensilsCrossed } from 'lucide-react';
+import { Globe, ChevronDown, Check, Clock, ArrowUpDown, UtensilsCrossed, Leaf } from 'lucide-react';
 import { Header, daysLabel } from '../components.jsx';
-import { findRecipes, browseRecipes, getCuisineIds, getMealIds, getRecipe, hasItem } from '../mealdb.js';
+import { findRecipes, browseRecipes, getCuisineIds, getMealIds, getDietIds, getRecipe, hasItem } from '../mealdb.js';
 
 export default function Recipes({ items, go, params }) {
   const toUse = params.item
@@ -11,15 +11,24 @@ export default function Recipes({ items, go, params }) {
     : items;
   const [recipes, setRecipes] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [cuisine, setCuisine] = useState('All');
+  const saved = JSON.parse(localStorage.getItem('filters')) || {};
+  const [cuisine, setCuisine] = useState(saved.cuisine || 'All');
   const [cuisineIds, setCuisineIds] = useState(null);
-  const [meal, setMeal] = useState('All');
+  const [meal, setMeal] = useState(saved.meal || 'All');
   const [mealIds, setMealIds] = useState(null);
-  const [sort, setSort] = useState('Expiring soon');
+  const [diet, setDiet] = useState(saved.diet || 'All');
+  const [dietIds, setDietIds] = useState(null);
+  const [sort, setSort] = useState(saved.sort || 'Expiring soon');
+
+  useEffect(() => {
+    localStorage.setItem('filters', JSON.stringify({ sort, cuisine, meal, diet }));
+  }, [sort, cuisine, meal, diet]);
+
   const [sheet, setSheet] = useState(null);
   const [counts, setCounts] = useState({});
   const cuisines = ['All', 'American', 'Italian', 'Mexican', 'Indian', 'Chinese', 'Japanese', 'Thai', 'French'];
   const meals = ['All', 'Breakfast', 'Lunch & dinner', 'Dessert'];
+  const diets = ['All', 'Vegetarian', 'Vegan', 'Non-veg'];
   const sorts = [
     { label: 'Expiring soon', hint: 'Uses the food that goes bad first' },
     { label: 'Fewest to buy', hint: 'Needs the least from the store' },
@@ -37,6 +46,7 @@ export default function Recipes({ items, go, params }) {
 
     let onlyIds = cuisineIds;
     if (mealIds) onlyIds = onlyIds ? onlyIds.filter((id) => mealIds.includes(id)) : mealIds;
+    if (dietIds) onlyIds = onlyIds ? onlyIds.filter((id) => dietIds.includes(id)) : dietIds;
 
     (browseAll ? browseRecipes(onlyIds) : findRecipes(toUse, onlyIds))
       .then((res) => {
@@ -52,7 +62,7 @@ export default function Recipes({ items, go, params }) {
     return () => {
       active = false;
     };
-  }, [items, params.item, params.names, cuisineIds, mealIds, browseAll]);
+  }, [items, params.item, params.names, cuisineIds, mealIds, dietIds, browseAll]);
 
   useEffect(() => {
     if (cuisine === 'All') {
@@ -71,6 +81,14 @@ export default function Recipes({ items, go, params }) {
   }, [meal]);
 
   useEffect(() => {
+    if (diet === 'All') {
+      setDietIds(null);
+      return;
+    }
+    getDietIds(diet).then(setDietIds);
+  }, [diet]);
+
+  useEffect(() => {
     if (browseAll) return;
     recipes.forEach((recipe) => {
       if (counts[recipe.id]) return;
@@ -85,6 +103,7 @@ export default function Recipes({ items, go, params }) {
     sort: { title: 'Sort recipes', options: sorts, value: sort, pick: setSort },
     cuisine: { title: 'Cuisine', options: cuisines, value: cuisine, pick: setCuisine },
     meal: { title: 'Meal', options: meals, value: meal, pick: setMeal },
+    diet: { title: 'Diet', options: diets, value: diet, pick: setDiet },
   };
   const open = sheets[sheet];
 
@@ -109,7 +128,8 @@ export default function Recipes({ items, go, params }) {
   if (params.names) subtitle = 'Using the food that expires soonest';
   if (browseAll) subtitle = 'Browse recipes of every kind';
   let emptyText = 'No recipes found for your pantry yet.';
-  if (cuisine !== 'All' || meal !== 'All') emptyText = 'No recipes match your pantry yet. Try "All recipes" in the sort menu.';
+  if (cuisine !== 'All' || meal !== 'All' || diet !== 'All') emptyText = 'No recipes match your pantry yet. Try "All recipes" in the sort menu.';
+  if (browseAll) emptyText = 'No recipes match all these filters. Try turning one off.';
 
   return (
     <>
@@ -127,6 +147,9 @@ export default function Recipes({ items, go, params }) {
         </button>
         <button className={meal === 'All' ? 'pill' : 'pill dark'} style={styles.pill} onClick={() => setSheet('meal')}>
           <UtensilsCrossed size={14} /> {meal === 'All' ? 'Meal' : meal} <ChevronDown size={14} />
+        </button>
+        <button className={diet === 'All' ? 'pill' : 'pill dark'} style={styles.pill} onClick={() => setSheet('diet')}>
+          <Leaf size={14} /> {diet === 'All' ? 'Diet' : diet} <ChevronDown size={14} />
         </button>
       </div>
 

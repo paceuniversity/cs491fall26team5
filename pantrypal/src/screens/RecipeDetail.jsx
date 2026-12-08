@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Check, Share } from 'lucide-react';
 import { Header } from '../components.jsx';
 import { getRecipe, hasItem } from '../mealdb.js';
-import { suggestSwaps } from '../ai.js';
+import { suggestSwaps, writeSteps } from '../ai.js';
 
 export default function RecipeDetail({ items, params, back, addToList }) {
   const [recipe, setRecipe] = useState(null);
@@ -14,7 +14,17 @@ export default function RecipeDetail({ items, params, back, addToList }) {
 
   useEffect(() => {
     getRecipe(params.id)
-      .then((res) => setRecipe(res))
+      .then(async (res) => {
+        setRecipe(res);
+        if (res.steps.length > 0) return;
+        const names = res.ingredients.map((ing) => `${ing.amount} ${ing.name}`).join(', ');
+        try {
+          const steps = await writeSteps(res.title, names);
+          setRecipe({ ...res, steps, stepsByAI: true });
+        } catch {
+          setRecipe({ ...res, noSteps: true });
+        }
+      })
       .catch(() => setFailed(true));
   }, [params.id]);
 
@@ -120,6 +130,11 @@ export default function RecipeDetail({ items, params, back, addToList }) {
       )}
 
       <p className="section-title">STEPS</p>
+      {recipe.steps.length === 0 && !recipe.noSteps && <p className="muted small">Writing the steps…</p>}
+      {recipe.noSteps && (
+        <a className="link" href={recipe.link} target="_blank" rel="noreferrer">See the full recipe online</a>
+      )}
+      {recipe.stepsByAI && <p className="small" style={{ color: '#6a4fb3' }}>These steps were written by AI, so check them as you cook.</p>}
       {recipe.steps.map((step, i) => (
         <div key={i} className="row">
           <span className="step-num">{i + 1}</span>
