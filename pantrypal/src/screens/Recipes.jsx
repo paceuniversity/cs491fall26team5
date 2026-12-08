@@ -109,7 +109,7 @@ export default function Recipes({ items, go, params }) {
   if (params.names) subtitle = 'Using the food that expires soonest';
   if (browseAll) subtitle = 'Browse recipes of every kind';
   let emptyText = 'No recipes found for your pantry yet.';
-  if (cuisine !== 'All' || meal !== 'All') emptyText = 'No recipes match your filters yet.';
+  if (cuisine !== 'All' || meal !== 'All') emptyText = 'No recipes match your pantry yet. Try "All recipes" in the sort menu.';
 
   return (
     <>
