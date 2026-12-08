@@ -1,10 +1,23 @@
 const BASE_URL = 'https://www.themealdb.com/api/json/v1/1';
 
-async function fetchMealsByIngredient(ingredient) {
-  const response = await fetch(`${BASE_URL}/filter.php?i=${encodeURIComponent(ingredient)}`);
-  if (!response.ok) return [];
-  const data = await response.json();
-  return data.meals || [];
+async function getMeals(path, tries = 3) {
+  for (let i = 0; i < tries; i++) {
+    try {
+      const response = await fetch(`${BASE_URL}/${path}`);
+      if (response.ok) {
+        const data = await response.json();
+        return data.meals || [];
+      }
+    } catch {
+      console.log('Retrying', path);
+    }
+    await new Promise((done) => setTimeout(done, 800 * (i + 1)));
+  }
+  return [];
+}
+
+function fetchMealsByIngredient(ingredient) {
+  return getMeals(`filter.php?i=${encodeURIComponent(ingredient)}`);
 }
 
 function namesToTry(name) {
@@ -56,30 +69,25 @@ export async function findRecipes(pantryItems, onlyIds) {
   return [...picked, ...extra].sort(best);
 }
 
-let allMeals = null;
+const byCategory = {};
 
 export async function browseRecipes(onlyIds) {
-  if (!allMeals) allMeals = await loadAllMeals();
+  const allMeals = await loadAllMeals();
   const meals = onlyIds ? allMeals.filter((meal) => onlyIds.includes(meal.id)) : allMeals;
   return [...meals].sort((a, b) => a.title.localeCompare(b.title));
 }
 
 async function loadAllMeals() {
-  const listResponse = await fetch(`${BASE_URL}/list.php?c=list`);
-  const listData = await listResponse.json();
-  const categories = (listData.meals || []).map((c) => c.strCategory);
+  const categories = (await getMeals('list.php?c=list')).map((c) => c.strCategory);
 
-  const lists = await Promise.all(
-    categories.map(async (category) => {
-      const response = await fetch(`${BASE_URL}/filter.php?c=${category}`);
-      if (!response.ok) return [];
-      const data = await response.json();
-      return data.meals || [];
-    })
-  );
+  for (const category of categories) {
+    if (byCategory[category]) continue;
+    const meals = await getMeals(`filter.php?c=${category}`);
+    if (meals.length > 0) byCategory[category] = meals;
+  }
 
   const seen = new Set();
-  return lists
+  return Object.values(byCategory)
     .flat()
     .filter((meal) => (seen.has(meal.idMeal) ? false : seen.add(meal.idMeal)))
     .map((meal) => ({
@@ -92,9 +100,8 @@ async function loadAllMeals() {
 }
 
 export async function getRecipe(id) {
-  const response = await fetch(`${BASE_URL}/lookup.php?i=${id}`);
-  const data = await response.json();
-  const meal = data.meals[0];
+  const meals = await getMeals(`lookup.php?i=${id}`);
+  const meal = meals[0];
 
   const ingredients = [];
   for (let i = 1; i <= 20; i++) {
@@ -107,8 +114,8 @@ export async function getRecipe(id) {
     }
   }
 
-  const steps = meal.strInstructions
-    .split('\n')
+  const steps = (meal.strInstructions || '')
+    .split(/\r?\n|\r/)
     .map((line) => line.trim())
     .filter((line) => line.length > 3 && !/^step \d+$/i.test(line));
 
@@ -118,14 +125,12 @@ export async function getRecipe(id) {
     photo: meal.strMealThumb,
     ingredients,
     steps,
+    link: meal.strSource || meal.strYoutube || `https://www.google.com/search?q=${encodeURIComponent(meal.strMeal + ' recipe')}`,
   };
 }
 
 async function getIds(query) {
-  const response = await fetch(`${BASE_URL}/filter.php?${query}`);
-  if (!response.ok) return [];
-  const data = await response.json();
-  const meals = data.meals || [];
+  const meals = await getMeals(`filter.php?${query}`);
   return meals.map((meal) => meal.idMeal);
 }
 
@@ -135,9 +140,9 @@ const COUNTRIES = {
 };
 
 export async function getCuisineIds(cuisine) {
-  const ids = await getIds(`a=${cuisine}`);
-  if (ids.length > 0) return ids;
-  return getIds(`a=${encodeURIComponent(COUNTRIES[cuisine])}`);
+  const byName = await getIds(`a=${cuisine}`);
+  const byCountry = await getIds(`a=${encodeURIComponent(COUNTRIES[cuisine])}`);
+  return [...byName, ...byCountry];
 }
 
 const MEAL_TYPES = {
@@ -145,6 +150,17 @@ const MEAL_TYPES = {
   'Lunch & dinner': ['Beef', 'Chicken', 'Lamb', 'Pork', 'Seafood', 'Pasta', 'Vegetarian', 'Goat'],
   Dessert: ['Dessert'],
 };
+
+const DIETS = {
+  Vegetarian: ['Vegetarian', 'Vegan'],
+  Vegan: ['Vegan'],
+  'Non-veg': ['Beef', 'Chicken', 'Lamb', 'Pork', 'Seafood', 'Goat'],
+};
+
+export async function getDietIds(diet) {
+  const lists = await Promise.all(DIETS[diet].map((category) => getIds(`c=${category}`)));
+  return lists.flat();
+}
 
 export async function getMealIds(meal) {
   const lists = await Promise.all(MEAL_TYPES[meal].map((category) => getIds(`c=${category}`)));

@@ -77,3 +77,14 @@ Reply with only JSON like:
   const result = await model.generateContent(text);
   return JSON.parse(result.response.text());
 }
+
+export async function writeSteps(title, ingredients) {
+  const text = `Write simple cooking steps for "${title}".
+Ingredients: ${ingredients}.
+Keep it to 4 to 8 short steps a home cook can follow.
+Reply with only a JSON array of strings like:
+["Heat the oil in a pan.", "Add the onions and cook for 5 minutes."]`;
+
+  const result = await model.generateContent(text);
+  return JSON.parse(result.response.text());
+}
