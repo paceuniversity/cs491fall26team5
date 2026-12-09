@@ -40,7 +40,7 @@ export default function Login({ switchTab, go }) {
           <Sprout size={36} />
         </div>
         <h1>PantryPal</h1>
-        <p className="muted small">Know what's in your kitchen and use it before it goes bad.</p>
+        <p className="muted small">Know what's in your kitchen and use it before it goes to waste.</p>
       </div>
 
       <section className="card box">
