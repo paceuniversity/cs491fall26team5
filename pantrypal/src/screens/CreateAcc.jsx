@@ -3,7 +3,7 @@ import { Sprout, ChevronLeft, Eye, EyeOff } from "lucide-react";
 import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
 import { auth } from "../firebase.js";
 
-export default function CreateAcc({ back, switchTab, setUserName }) {
+export default function CreateAcc({ go, switchTab, setUserName }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -37,10 +37,6 @@ export default function CreateAcc({ back, switchTab, setUserName }) {
 
   return (
     <div style={styles.page}>
-      <button className="icon-btn" onClick={back} aria-label="Back to sign in">
-        <ChevronLeft size={22} />
-      </button>
-
       <div style={styles.top}>
         <div style={styles.logo}>
           <Sprout size={30} />
@@ -109,7 +105,7 @@ export default function CreateAcc({ back, switchTab, setUserName }) {
 
       <p className="small muted center">
         Already have an account?{" "}
-        <button className="link" style={{ fontSize: 13 }} onClick={back}>Sign in</button>
+        <button className="link" style={{ fontSize: 13 }} onClick={() => go("login")}>Sign in</button>
       </p>
     </div>
   );

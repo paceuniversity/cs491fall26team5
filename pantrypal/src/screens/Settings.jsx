@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import { ChevronLeft, ChevronRight, UserRound, KeyRound, LogOut, Check, Camera } from "lucide-react";
 import { Avatar } from "../components.jsx";
-import { updateProfile, updatePassword, reauthenticateWithCredential, EmailAuthProvider, signOut, sendPasswordResetEmail } from "firebase/auth";
+import { updateProfile, updatePassword, reauthenticateWithCredential, EmailAuthProvider, signOut, deleteUser, sendPasswordResetEmail } from "firebase/auth";
 import { auth } from "../firebase.js";
 
 export default function Settings({ user, setUserName, setAvatar, switchTab }) {
@@ -14,6 +14,7 @@ export default function Settings({ user, setUserName, setAvatar, switchTab }) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const email = auth.currentUser?.email || "";
 
@@ -40,6 +41,12 @@ export default function Settings({ user, setUserName, setAvatar, switchTab }) {
     await signOut(auth);
     setConfirmLogout(false);
     switchTab("login");
+  }
+
+  async function accDelete() {
+    await deleteUser(auth.currentUser);
+    setConfirmDelete(false);
+    switchTab("signup");
   }
 
   function pickIcon(icon) {
@@ -171,7 +178,10 @@ export default function Settings({ user, setUserName, setAvatar, switchTab }) {
             </button>
           </section>
 
-          <button style={styles.delete} onClick={() => switchTab("signup")}>Delete account</button>
+          <button style={styles.delete} onClick={() => setConfirmDelete(true)}>
+            <span className="grow" style={{ color: "var(--red)", fontWeight: 600 }}>Delete account</span>
+          </button>
+          
           <p className="tiny muted center">PantryPal · Version 1.0</p>
         </>
       )}
@@ -238,6 +248,24 @@ export default function Settings({ user, setUserName, setAvatar, switchTab }) {
             <div className="two-up" style={{ width: "100%" }}>
               <button className="btn" onClick={() => setConfirmLogout(false)}>Cancel</button>
               <button className="btn dark" style={styles.dangerBtn} onClick={logout}>Log out</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmDelete && (
+        <div style={styles.overlay} onClick={() => setConfirmDelete(false)}>
+          <div style={styles.dialog} onClick={(e) => e.stopPropagation()}>
+            <div style={styles.dialogIcon}>
+              <LogOut size={24} />
+            </div>
+            <h2 style={styles.dialogTitle}>Warning!!</h2>
+            <p className="muted small" style={styles.dialogText}>
+              Are you sure you want to delete your account? All user data will be erased. This action is irreversible! 
+            </p>
+            <div className="two-up" style={{ width: "100%" }}>
+              <button className="btn" onClick={() => setConfirmDelete(false)}>Cancel</button>
+              <button className="btn dark" style={styles.dangerBtn} onClick={accDelete}>Delete Account</button>
             </div>
           </div>
         </div>
