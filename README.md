@@ -53,6 +53,26 @@ An app that helps you keep track of the food in your kitchen so less of it goes 
 * [Sprint retrospective](https://docs.google.com/document/d/13JVZRyUYHV6gI3C8DUu_bpMDqUMpFszC07LFT6sn3S8/edit?tab=t.0)
 
 ## Tools & APIs
+**Frontend**
+- [React](https://react.dev/) – building the app's screens and components
+- [Vite](https://vite.dev/) – development server and build tool
+- [Lucide React](https://lucide.dev/) – icons used throughout the app
+
+**Backend & Database**
+- [Firebase Authentication](https://firebase.google.com/docs/auth) – creating accounts, logging in, and updating name/password
+- [Cloud Firestore](https://firebase.google.com/docs/firestore) – saving each user's pantry items, shopping list, and saved-food count
+- [Firebase App Check](https://firebase.google.com/docs/app-check) with reCAPTCHA Enterprise – protecting our Firebase services from misuse
+
+**AI**
+- [Firebase AI Logic (Gemini)](https://firebase.google.com/docs/ai-logic) – reading grocery receipts and food photos to add items automatically
+
+**APIs**
+- [Open Food Facts API](https://world.openfoodfacts.org/data) – looking up product names from barcodes
+- [TheMealDB API](https://www.themealdb.com/api.php) – finding recipes based on pantry items, cuisine, and meal type
+
+**Libraries**
+- [ZXing (@zxing/browser)](https://github.com/zxing-js/browser) – scanning barcodes from photos
+
 
 ## Final delivery
 
