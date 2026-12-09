@@ -64,11 +64,11 @@ export default function Login({ switchTab, go }) {
         {error && <p className="error">{error}</p>}
         {message && <p className="muted small">{message}</p>}
 
-        <button className="btn dark" onClick={logIn}>Log in</button>
+        <button className="btn dark" style={{ padding: 9, fontSize: 14 }} onClick={logIn}>Log in</button>
 
-        <div className="or">or</div>
-
-        <button className="btn" onClick={() => go("signup")}>Create an account</button>
+        <p className="muted small" style={{ textAlign: "center" }}>
+          New here? <button className="link" onClick={() => go("signup")}>Create an account</button>
+        </p>
       </section>
     </div>
   );
