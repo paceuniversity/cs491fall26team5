@@ -105,7 +105,7 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--green); 
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 14px;
+  padding: 11px;
   border: 1.5px solid var(--line);
   border-radius: 14px;
   background: var(--card);

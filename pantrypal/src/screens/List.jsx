@@ -112,8 +112,8 @@ export default function List({ list, setList, addItems }) {
           onChange={(e) => setName(e.target.value)}
           style={styles.addInput}
         />
-        <button className="square-btn" type="submit" disabled={!name.trim()} aria-label="Add item">
-          <Plus size={22} />
+        <button type="submit" style={styles.addBtn} disabled={!name.trim()} aria-label="Add item">
+          <Plus size={16} />
         </button>
       </form>
 
@@ -138,13 +138,10 @@ export default function List({ list, setList, addItems }) {
       )}
 
       {removing && (
-        <div style={styles.moveBar}>
-          <div className="grow">
-            <p style={styles.moveTitle}>Remove {removing.name}?</p>
-            <p style={styles.moveText}>This can't be undone.</p>
-          </div>
-          <button style={styles.cancelBtn} onClick={() => setRemovingId(null)}>Cancel</button>
-          <button style={styles.removeBtn} onClick={confirmRemove}>Remove</button>
+        <div style={styles.removeBar}>
+          <span className="grow" style={styles.removeText}>Remove {removing.name}?</span>
+          <button style={styles.smallBtn} onClick={() => setRemovingId(null)}>Cancel</button>
+          <button style={{ ...styles.smallBtn, color: "var(--red)" }} onClick={confirmRemove}>Remove</button>
         </div>
       )}
 
@@ -164,6 +161,21 @@ export default function List({ list, setList, addItems }) {
 }
 
 const styles = {
+  removeBar: {
+    position: "sticky",
+    bottom: 0,
+    marginTop: "auto",
+    display: "flex",
+    alignItems: "center",
+    gap: 4,
+    padding: "6px 6px 6px 14px",
+    borderRadius: 12,
+    background: "#fff",
+    border: "1px solid var(--line)",
+    boxShadow: "0 4px 14px rgba(0, 0, 0, 0.08)",
+  },
+  removeText: { fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  smallBtn: { padding: "8px 10px", border: "none", background: "none", fontSize: 14, fontWeight: 600, cursor: "pointer", flexShrink: 0 },
   page: { display: "flex", flexDirection: "column", gap: 12, flex: 1 },
   moveBar: {
     position: "sticky",
@@ -212,8 +224,9 @@ const styles = {
     fontWeight: 700,
     flexShrink: 0,
   },
-  addBar: { display: "flex", gap: 10 },
-  addInput: { flex: 1 },
+  addBar: { display: "flex", alignItems: "center", gap: 6, padding: "0 6px 0 14px", borderRadius: 999, background: "#eef1ee", flexShrink: 0 },
+  addInput: { flex: 1, border: "none", outline: "none", background: "none", padding: "7px 0", fontSize: 13, fontFamily: "inherit" },
+  addBtn: { width: 26, height: 26, borderRadius: "50%", border: "none", background: "var(--green)", color: "#fff", display: "grid", placeItems: "center", cursor: "pointer", padding: 0 },
   group: { padding: "4px 16px", gap: 0 },
   row: { padding: "10px 0", borderBottom: "1px solid var(--line)" },
   name: { fontWeight: 500 },
