@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Globe, ChevronDown, Check, Clock, ArrowUpDown, UtensilsCrossed, Leaf } from 'lucide-react';
+import { Globe, ChevronDown, Check, Clock, ArrowUpDown, UtensilsCrossed, Leaf, Search } from 'lucide-react';
 import { Header, daysLabel } from '../components.jsx';
 import { findRecipes, browseRecipes, getCuisineIds, getMealIds, getDietIds, getRecipe, hasItem } from '../mealdb.js';
 
@@ -25,6 +25,7 @@ export default function Recipes({ items, go, params }) {
   }, [sort, cuisine, meal, diet]);
 
   const [sheet, setSheet] = useState(null);
+  const [search, setSearch] = useState('');
   const [counts, setCounts] = useState({});
   const cuisines = ['All', 'American', 'Italian', 'Mexican', 'Indian', 'Chinese', 'Japanese', 'Thai', 'French'];
   const meals = ['All', 'Breakfast', 'Lunch & dinner', 'Dessert'];
@@ -120,6 +121,7 @@ export default function Recipes({ items, go, params }) {
   let shown = recipes;
   if (sort === 'Fewest to buy') shown = [...recipes].sort((a, b) => missing(a) - missing(b));
   if (sort === 'A to Z' || browseAll) shown = [...recipes].sort((a, b) => a.title.localeCompare(b.title));
+  if (search) shown = shown.filter((r) => r.title.toLowerCase().includes(search.toLowerCase()));
   const total = shown.length;
   shown = shown.slice(0, visible);
 
@@ -130,6 +132,7 @@ export default function Recipes({ items, go, params }) {
   let emptyText = 'No recipes found for your pantry yet.';
   if (cuisine !== 'All' || meal !== 'All' || diet !== 'All') emptyText = 'No recipes match your pantry yet. Try "All recipes" in the sort menu.';
   if (browseAll) emptyText = 'No recipes match all these filters. Try turning one off.';
+  if (search) emptyText = `No recipes found for "${search}".`;
 
   return (
     <>
@@ -137,6 +140,16 @@ export default function Recipes({ items, go, params }) {
         title="What can I cook?"
         subtitle={subtitle}
       />
+
+      <div style={styles.searchBox}>
+        <Search size={14} color="#8a918c" />
+        <input
+          style={styles.searchInput}
+          placeholder="Search recipes…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
 
       <div style={styles.filters}>
         <button className="pill dark" style={styles.pill} onClick={() => setSheet('sort')}>
@@ -243,6 +256,8 @@ const option = {
 };
 
 const styles = {
+  searchBox: { display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px', borderRadius: 999, background: '#eef1ee', flexShrink: 0 },
+  searchInput: { flex: 1, border: 'none', outline: 'none', background: 'none', padding: '7px 0', fontSize: 13, fontFamily: 'inherit' },
   photo: { position: 'relative' },
   badge: {
     position: 'absolute',
