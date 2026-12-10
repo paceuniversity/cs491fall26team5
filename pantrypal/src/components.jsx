@@ -120,6 +120,8 @@ const FOODS = [
   ['ice cream', IceCreamCone, 'sweets'], ['cake', CakeSlice, 'sweets'], ['tiramisu', CakeSlice, 'sweets'],
   ['pie', CakeSlice, 'sweets'], ['cookie', Cookie, 'sweets'], ['donut', Donut, 'sweets'],
   ['chocolate', Candy, 'sweets'], ['candy', Candy, 'sweets'], ['popcorn', Popcorn, 'sweets'],
+  ['coconut milk', Milk, 'dairy'], ['paneer', Milk, 'dairy'], ['ghee', Milk, 'dairy'], ['masala', Shaker, 'seasoning'],
+  ['tofu', Bean, 'other'], ['chickpea', Bean, 'other'], ['lentil', Bean, 'other'], ['dal', Bean, 'other'],
   ['nutmeg', Shaker, 'seasoning'], ['peanut', Nut, 'other'], ['almond', Nut, 'other'], ['nut', Nut, 'other'], ['bean', Bean, 'other'],
   ['milk', Milk, 'dairy'], ['yogurt', Milk, 'dairy'], ['yoghurt', Milk, 'dairy'], ['cream', Milk, 'dairy'], ['cheese', Milk, 'dairy'], ['mozzarella', Milk, 'dairy'], ['cheddar', Milk, 'dairy'], ['parmesan', Milk, 'dairy'],
   ['butter', Milk, 'dairy'], ['egg', Egg, 'dairy'],
@@ -137,6 +139,7 @@ const FOODS = [
   ['shrimp', Shrimp, 'seafood'], ['salmon', Fish, 'seafood'], ['tuna', Fish, 'seafood'], ['fish', Fish, 'seafood'],
   ['apple', Apple, 'produce'], ['banana', Banana, 'produce'], ['lemon', Citrus, 'produce'], ['lime', Citrus, 'produce'],
   ['orange', Citrus, 'produce'], ['grape', Grape, 'produce'], ['cherr', Cherry, 'produce'], ['berr', Cherry, 'produce'],
+  ['bok choy', LeafyGreen, 'produce'], ['jalapeno', Salad, 'produce'], ['chili', Salad, 'produce'],
   ['carrot', Carrot, 'produce'], ['potato', Carrot, 'produce'], ['spinach', LeafyGreen, 'produce'],
   ['lettuce', LeafyGreen, 'produce'], ['kale', LeafyGreen, 'produce'], ['broccoli', LeafyGreen, 'produce'],
   ['avocado', Salad, 'produce'], ['tomato', Salad, 'produce'], ['cucumber', Salad, 'produce'], ['pepper', Salad, 'produce'],
@@ -170,3 +173,10 @@ const foodIconStyle = {
   width: 40, height: 40, borderRadius: 12,
   display: 'grid', placeItems: 'center', flexShrink: 0,
 };
+
+export function Avatar({ user }) {
+  if (user.avatar.startsWith("data:")) {
+    return <img src={user.avatar} alt="" style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }} />;
+  }
+  return user.avatar || user.name[0];
+}

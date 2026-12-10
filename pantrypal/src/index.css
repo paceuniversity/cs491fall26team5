@@ -11,6 +11,7 @@
   --amber-soft: #fdf1dc;
   --yellow: #a07800;
   --yellow-soft: #fdf6d8;
+  --chip: #eef1ee;
   --red: #d64a35;
   --red-soft: #fde8e3;
   --radius: 18px;
@@ -104,7 +105,7 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--green); 
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 14px;
+  padding: 11px;
   border: 1.5px solid var(--line);
   border-radius: 14px;
   background: var(--card);
@@ -361,6 +362,7 @@ label.list-row { flex-direction: row; cursor: pointer; font-size: 15px; font-wei
   --amber-soft: #382b17;
   --yellow: #e6c35c;
   --yellow-soft: #363016;
+  --chip: #222c26;
   --red: #ef6b57;
   --red-soft: #3a1e1a;
   color-scheme: dark;

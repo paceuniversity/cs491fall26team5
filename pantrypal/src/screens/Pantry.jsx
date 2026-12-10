@@ -67,9 +67,9 @@ function expiredText(days) {
 }
 
 function freshColor(days) {
-  if (days <= 2) return '#e05a4f';
-  if (days <= 5) return '#f0b429';
-  return '#5aa66f';
+  if (days <= 1) return 'var(--red)';
+  if (days <= 3) return 'var(--amber)';
+  return 'var(--green)';
 }
 
 export default function Pantry({ items, addItems, updateItem, removeItem, markUsed, addToList, go, params }) {
@@ -240,7 +240,7 @@ export default function Pantry({ items, addItems, updateItem, removeItem, markUs
     setTimeout(() => {
       markUsed(id);
       setLeaving(null);
-      showToast('Nice! One more item saved from going bad 🌱');
+      showToast('Saved from going bad');
     }, 250);
   }
 
@@ -253,7 +253,7 @@ export default function Pantry({ items, addItems, updateItem, removeItem, markUs
   function listFromMenu() {
     addToList(menuItem.name, '', 'mine');
     closeMenu();
-    showToast('Added to your shopping list 🛒');
+    showToast('Added to your shopping list');
   }
 
   function setLevel(level) {
@@ -277,7 +277,7 @@ export default function Pantry({ items, addItems, updateItem, removeItem, markUs
 
       <div style={styles.searchBox}>
         <form onSubmit={(e) => { e.preventDefault(); setQuery(search); e.target.querySelector('input').blur(); }}>
-          <Search size={18} style={styles.searchIcon} />
+          <Search size={14} style={styles.searchIcon} />
           <input
             placeholder="Search your pantry…"
             value={search}
@@ -287,7 +287,7 @@ export default function Pantry({ items, addItems, updateItem, removeItem, markUs
             }}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            style={{ paddingLeft: 42, paddingRight: search ? 44 : undefined }}
+            style={{ ...styles.searchInput, paddingRight: search ? 40 : 14 }}
           />
         </form>
         {search && (
@@ -421,20 +421,23 @@ export default function Pantry({ items, addItems, updateItem, removeItem, markUs
               </div>
             </div>
 
+            <div style={styles.actions}>
+              <button style={styles.action} onClick={cookFromMenu}>
+                <ChefHat size={20} /> Cook
+              </button>
+              <button style={styles.action} onClick={listFromMenu}>
+                <ShoppingCart size={20} /> Add to list
+              </button>
+              <button style={styles.action} onClick={editFromMenu}>
+                <Pencil size={20} /> Edit
+              </button>
+              <button style={{ ...styles.action, color: 'var(--red)' }} onClick={deleteFromMenu}>
+                <Trash2 size={20} /> Delete
+              </button>
+            </div>
+
             <button className="btn dark" onClick={usedFromMenu}>
               <Check size={18} /> Used it
-            </button>
-            <button className="btn" onClick={editFromMenu}>
-              <Pencil size={18} /> Edit item
-            </button>
-            <button className="btn" onClick={cookFromMenu}>
-              <ChefHat size={18} /> Cook with this
-            </button>
-            <button className="btn" onClick={listFromMenu}>
-              <ShoppingCart size={18} /> Add to shopping list
-            </button>
-            <button className="btn" style={styles.delete} onClick={deleteFromMenu}>
-              <Trash2 size={18} /> Delete item
             </button>
           </div>
         </div>
@@ -557,13 +560,30 @@ export default function Pantry({ items, addItems, updateItem, removeItem, markUs
 }
 
 const styles = {
+  actions: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 },
+  action: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 6,
+    padding: '12px 4px',
+    border: 'none',
+    borderRadius: 14,
+    background: 'var(--chip)',
+    color: 'var(--ink)',
+    fontSize: 12,
+    fontWeight: 600,
+    fontFamily: 'inherit',
+    cursor: 'pointer',
+  },
   searchBox: { position: 'relative' },
+  searchInput: { padding: '7px 14px 7px 34px', border: 'none', borderRadius: 999, background: 'var(--chip)', fontSize: 13 },
   searchIcon: {
     position: 'absolute',
-    left: 14,
+    left: 12,
     top: '50%',
     transform: 'translateY(-50%)',
-    color: '#a3ada6',
+    color: '#8a918c',
     pointerEvents: 'none',
   },
   dropdown: {
@@ -596,12 +616,12 @@ const styles = {
   dropdownEmpty: { margin: 0, padding: '10px 14px' },
   clearSearch: {
     position: 'absolute',
-    right: 8,
+    right: 6,
     top: '50%',
     transform: 'translateY(-50%)',
-    width: 30,
-    height: 30,
-    borderRadius: 8,
+    width: 24,
+    height: 24,
+    borderRadius: '50%',
     display: 'grid',
     placeItems: 'center',
     color: 'var(--muted)',

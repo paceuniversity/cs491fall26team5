@@ -17,7 +17,7 @@ import { doc, getDoc, setDoc } from "firebase/firestore";
 import { db } from "./firebase.js";
 const TAB_FOR = {
   home: "home", pantry: "pantry", item: "pantry", scan: "scan",
-  recipes: "recipes", recipe: "recipes", list: "list",
+  recipes: "recipes", recipe: "recipes", list: "list", settings: "settings",
 };
 
 const screens = {
@@ -75,6 +75,12 @@ export default function App() {
   const [rescued, setRescued] = useState([]);
   const [userName, setUserName] = useState("");
   const [avatar, setAvatar] = useState("");
+  const [dark, setDark] = useState(localStorage.getItem("theme") === "dark");
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    localStorage.setItem("theme", dark ? "dark" : "light");
+  }, [dark]);
 
     useEffect(() => {
     onAuthStateChanged(auth, async (user) => {
@@ -129,7 +135,7 @@ export default function App() {
     params: screen.params || {},
     go, back, switchTab,
     user: { name: userName || auth.currentUser?.displayName || auth.currentUser?.email?.split("@")[0] || "there", avatar },
-    setUserName, setAvatar,
+    setUserName, setAvatar, dark, setDark,
     items, addItems, updateItem, removeItem, removeItems, markUsed, rescued,
     list, setList, addToList,
     allergies, setAllergies,

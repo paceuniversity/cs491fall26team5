@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ScanLine, Plus, Sprout, X, Check, Pencil, ChefHat, ShoppingCart, Trash2, Search, Refrigerator, Clock, BatteryLow, ChevronRight } from "lucide-react";
-import { DaysBadge, FoodIcon } from "../components.jsx";
+import { DaysBadge, FoodIcon, Avatar } from "../components.jsx";
 
 const LEVELS = [
   { id: "full", label: "Full" },
@@ -45,7 +45,7 @@ export default function Home({ user, items, list = [], rescued, go, switchTab, a
   const usedIt = () => {
     markUsed(menuItem.id);
     setMenuItem(null);
-    showToast("Nice! One more item saved from going bad 🌱");
+    showToast("Saved from going bad");
   };
 
   const editIt = () => {
@@ -63,7 +63,7 @@ export default function Home({ user, items, list = [], rescued, go, switchTab, a
   const listIt = () => {
     addToList(menuItem.name, "", "mine");
     setMenuItem(null);
-    showToast("Added to your shopping list 🛒");
+    showToast("Added to your shopping list");
   };
 
   const deleteIt = () => {
@@ -72,6 +72,8 @@ export default function Home({ user, items, list = [], rescued, go, switchTab, a
   };
 
   const lowItems = items.filter((i) => i.level === "low" && i.days >= 0).sort((a, b) => a.days - b.days);
+  const runningLow = showAllLow ? lowItems : lowItems.slice(0, 3);
+  const onList = (name) => list.some((i) => i.name === name && !i.done);
   const recentItems = items.slice(-4).reverse();
   const toBuy = list.filter((i) => !i.done);
   const stats = [
@@ -80,12 +82,10 @@ export default function Home({ user, items, list = [], rescued, go, switchTab, a
     { label: "Running low", value: lowItems.length, icon: BatteryLow, tone: "red", onClick: () => setShowAllLow(true) },
     { label: "Saved this month", value: savedCount, icon: Sprout, tone: "green", onClick: null },
   ];
-  const runningLow = showAllLow ? lowItems : lowItems.slice(0, 3);
-  const onList = (name) => list.some((i) => i.name === name && !i.done);
 
   const addRunningLow = (item) => {
     addToList(item.name, "Running low", "ranOut");
-    showToast(`Added ${item.name} to your shopping list 🛒`);
+    showToast(`Added ${item.name} to your shopping list`);
   };
 
   const setLevel = (level) => {
@@ -105,18 +105,18 @@ export default function Home({ user, items, list = [], rescued, go, switchTab, a
           </h1>
           <p style={styles.bannerNote}>
             {thisWeek === 0
-              ? "Nothing expires this week 🎉"
+              ? "Nothing expires this week"
               : `${thisWeek} ${thisWeek === 1 ? "item expires" : "items expire"} this week`}
           </p>
         </div>
-        <button style={styles.avatar} onClick={() => go("settings")} aria-label="Settings">{user.name[0]}</button>
+        <button style={styles.avatar} onClick={() => go("settings")} aria-label="Settings"><Avatar user={user} /></button>
       </header>
 
       <div style={styles.searchWrap}>
         <form onSubmit={(e) => { e.preventDefault(); go("pantry", { search }); }}>
-          <Search size={18} style={styles.searchIcon} />
+          <Search size={14} style={styles.searchIcon} />
           <input
-            style={{ paddingLeft: 42 }}
+            style={styles.searchInput}
             placeholder="Search your pantry…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -205,7 +205,7 @@ export default function Home({ user, items, list = [], rescued, go, switchTab, a
           </button>
         ))}
         {thisWeek === 0 ? (
-          <p className="muted small" style={{ margin: 0 }}>Nothing expires this week 🎉</p>
+          <p className="muted small" style={{ margin: 0 }}>Nothing expires this week</p>
         ) : (
           <button className="btn" onClick={() => go("recipes", { names: expiringSoon.map((i) => i.name) })}>
             Cook with these →
@@ -307,7 +307,6 @@ export default function Home({ user, items, list = [], rescued, go, switchTab, a
 
       <div className="impact phone-only">
         <Sprout size={16} /> <b>{savedCount} {savedCount === 1 ? "item" : "items"}</b> saved from going bad this month
-        {savedCount > 0 && " 🎉"}
       </div>
       </div>
       </div>
@@ -345,20 +344,23 @@ export default function Home({ user, items, list = [], rescued, go, switchTab, a
               </div>
             </div>
 
+            <div style={styles.actions}>
+              <button style={styles.action} onClick={cookIt}>
+                <ChefHat size={20} /> Cook
+              </button>
+              <button style={styles.action} onClick={listIt}>
+                <ShoppingCart size={20} /> Add to list
+              </button>
+              <button style={styles.action} onClick={editIt}>
+                <Pencil size={20} /> Edit
+              </button>
+              <button style={{ ...styles.action, color: "var(--red)" }} onClick={deleteIt}>
+                <Trash2 size={20} /> Delete
+              </button>
+            </div>
+
             <button className="btn dark" onClick={usedIt}>
               <Check size={18} /> Used it
-            </button>
-            <button className="btn" onClick={editIt}>
-              <Pencil size={18} /> Edit item
-            </button>
-            <button className="btn" onClick={cookIt}>
-              <ChefHat size={18} /> Cook with this
-            </button>
-            <button className="btn" onClick={listIt}>
-              <ShoppingCart size={18} /> Add to shopping list
-            </button>
-            <button className="btn" style={styles.delete} onClick={deleteIt}>
-              <Trash2 size={18} /> Delete item
             </button>
           </div>
         </div>
@@ -368,6 +370,22 @@ export default function Home({ user, items, list = [], rescued, go, switchTab, a
 }
 
 const styles = {
+  actions: { display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 },
+  action: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: 6,
+    padding: "12px 4px",
+    border: "none",
+    borderRadius: 14,
+    background: "var(--chip)",
+    color: "var(--ink)",
+    fontSize: 12,
+    fontWeight: 600,
+    fontFamily: "inherit",
+    cursor: "pointer",
+  },
   banner: {
     display: "flex",
     alignItems: "flex-start",
@@ -406,12 +424,13 @@ const styles = {
     textTransform: "uppercase",
   },
   searchWrap: { position: "relative" },
+  searchInput: { padding: "7px 14px 7px 34px", border: "none", borderRadius: 999, background: "var(--chip)", fontSize: 13 },
   searchIcon: {
     position: "absolute",
-    left: 14,
+    left: 12,
     top: "50%",
     transform: "translateY(-50%)",
-    color: "#a3ada6",
+    color: "#8a918c",
     pointerEvents: "none",
   },
   dropdown: {
