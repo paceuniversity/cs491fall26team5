@@ -1,11 +1,10 @@
-import { useState, useRef } from "react";
-import { ChevronLeft, ChevronRight, UserRound, KeyRound, LogOut, Check, Camera } from "lucide-react";
-import { Avatar } from "../components.jsx";
-import { updateProfile, updatePassword, reauthenticateWithCredential, EmailAuthProvider, signOut, deleteUser, sendPasswordResetEmail } from "firebase/auth";
+import { useState } from "react";
+import { ChevronLeft, ChevronRight, UserRound, KeyRound, LogOut, Check, Moon } from "lucide-react";
+import { Toggle } from "../components.jsx";
+import { updateProfile, updatePassword, reauthenticateWithCredential, EmailAuthProvider, signOut } from "firebase/auth";
 import { auth } from "../firebase.js";
 
-export default function Settings({ user, setUserName, setAvatar, switchTab }) {
-  const fileRef = useRef(null);
+export default function Settings({ user, setUserName, switchTab, dark, setDark }) {
 
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -14,7 +13,6 @@ export default function Settings({ user, setUserName, setAvatar, switchTab }) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [confirmLogout, setConfirmLogout] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const email = auth.currentUser?.email || "";
 
@@ -41,41 +39,6 @@ export default function Settings({ user, setUserName, setAvatar, switchTab }) {
     await signOut(auth);
     setConfirmLogout(false);
     switchTab("login");
-  }
-
-  async function accDelete() {
-    await deleteUser(auth.currentUser);
-    setConfirmDelete(false);
-    switchTab("signup");
-  }
-
-  function pickIcon(icon) {
-    setAvatar(icon);
-    setMessage("Profile picture updated");
-  }
-
-  async function uploadPhoto(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const img = new Image();
-    img.src = URL.createObjectURL(file);
-    await img.decode();
-
-    const size = Math.min(img.width, img.height);
-    const canvas = document.createElement("canvas");
-    canvas.width = 128;
-    canvas.height = 128;
-    canvas.getContext("2d").drawImage(img, (img.width - size) / 2, (img.height - size) / 2, size, size, 0, 0, 128, 128);
-
-    setAvatar(canvas.toDataURL("image/jpeg", 0.8));
-    setMessage("Profile picture updated");
-  }
-
-  async function forgotPassword() {
-    await sendPasswordResetEmail(auth, email);
-    setMessage(`We sent a reset link to ${email}`);
-    setEditing("");
   }
 
   async function saveName() {
@@ -107,7 +70,7 @@ export default function Settings({ user, setUserName, setAvatar, switchTab }) {
   }
 
   return (
-    <>
+    <div className="narrow-page">
       <header className="header">
         <button
           className="icon-btn"
@@ -124,7 +87,7 @@ export default function Settings({ user, setUserName, setAvatar, switchTab }) {
       {!editing && (
         <>
           <section className="card" style={styles.profile}>
-            <div className="avatar big" style={styles.avatar}><Avatar user={user} /></div>
+            <div className="avatar big" style={styles.avatar}>{user.name[0]}</div>
             <div className="grow">
               <p style={styles.profileName}>{user.name}</p>
               <p className="muted small" style={styles.ellipsis}>{email}</p>
@@ -136,24 +99,6 @@ export default function Settings({ user, setUserName, setAvatar, switchTab }) {
               <Check size={16} /> {message}
             </div>
           )}
-
-          <p className="section-title">PROFILE PICTURE</p>
-          <section className="card">
-            <div style={styles.icons}>
-              {ICONS.map((icon) => (
-                <button key={icon} style={user.avatar === icon ? styles.iconPicked : styles.icon} onClick={() => pickIcon(icon)}>
-                  {icon}
-                </button>
-              ))}
-            </div>
-            <div className="two-up">
-              <button className="btn" style={styles.nowrap} onClick={() => fileRef.current.click()}>
-                <Camera size={18} /> Upload photo
-              </button>
-              <button className="btn" style={styles.nowrap} onClick={() => pickIcon("")}>Use my initial</button>
-            </div>
-            <input ref={fileRef} type="file" accept="image/*" hidden onChange={uploadPhoto} />
-          </section>
 
           <p className="section-title">ACCOUNT</p>
           <section className="card" style={styles.group}>
@@ -171,6 +116,15 @@ export default function Settings({ user, setUserName, setAvatar, switchTab }) {
             </button>
           </section>
 
+          <p className="section-title">APPEARANCE</p>
+          <section className="card" style={styles.group}>
+            <div style={{ ...styles.row, borderBottom: "none" }}>
+              <span style={styles.rowIcon}><Moon size={18} /></span>
+              <span className="grow">Dark mode</span>
+              <Toggle on={dark} onChange={setDark} label="Dark mode" />
+            </div>
+          </section>
+
           <section className="card" style={styles.group}>
             <button style={{ ...styles.row, borderBottom: "none" }} onClick={() => setConfirmLogout(true)}>
               <span style={{ ...styles.rowIcon, ...styles.logoutIcon }}><LogOut size={18} /></span>
@@ -178,10 +132,7 @@ export default function Settings({ user, setUserName, setAvatar, switchTab }) {
             </button>
           </section>
 
-          <button style={styles.delete} onClick={() => setConfirmDelete(true)}>
-            <span className="grow" style={{ color: "var(--red)", fontWeight: 600 }}>Delete account</span>
-          </button>
-          
+          <button style={styles.delete} onClick={() => switchTab("signup")}>Delete account</button>
           <p className="tiny muted center">PantryPal · Version 1.0</p>
         </>
       )}
@@ -217,7 +168,6 @@ export default function Settings({ user, setUserName, setAvatar, switchTab }) {
               autoFocus
             />
           </label>
-          <button className="link" style={{ alignSelf: "flex-start" }} onClick={forgotPassword}>Forgot password?</button>
           <label>
             New password
             <input
@@ -252,48 +202,11 @@ export default function Settings({ user, setUserName, setAvatar, switchTab }) {
           </div>
         </div>
       )}
-
-      {confirmDelete && (
-        <div style={styles.overlay} onClick={() => setConfirmDelete(false)}>
-          <div style={styles.dialog} onClick={(e) => e.stopPropagation()}>
-            <div style={styles.dialogIcon}>
-              <LogOut size={24} />
-            </div>
-            <h2 style={styles.dialogTitle}>Warning!!</h2>
-            <p className="muted small" style={styles.dialogText}>
-              Are you sure you want to delete your account? All user data will be erased. This action is irreversible! 
-            </p>
-            <div className="two-up" style={{ width: "100%" }}>
-              <button className="btn" onClick={() => setConfirmDelete(false)}>Cancel</button>
-              <button className="btn dark" style={styles.dangerBtn} onClick={accDelete}>Delete Account</button>
-            </div>
-          </div>
-        </div>
-      )}
-    </>
+    </div>
   );
 }
 
-const ICONS = ["🥑", "🍋", "🍳", "🥕", "🍓", "🧀", "🌮", "🍩"];
-
-const icon = {
-  aspectRatio: "1",
-  display: "grid",
-  placeItems: "center",
-  padding: 0,
-  borderRadius: "50%",
-  border: "1.5px solid var(--line)",
-  background: "#fff",
-  fontSize: 20,
-  lineHeight: 1,
-  cursor: "pointer",
-};
-
 const styles = {
-  icons: { display: "grid", gridTemplateColumns: "repeat(8, 1fr)", gap: 6 },
-  nowrap: { whiteSpace: "nowrap" },
-  icon,
-  iconPicked: { ...icon, borderColor: "var(--green)", background: "var(--green-soft)" },
   profile: { flexDirection: "row", alignItems: "center", gap: 14, padding: 18 },
   avatar: { textTransform: "uppercase" },
   profileName: { fontSize: 17, fontWeight: 700, textTransform: "capitalize" },

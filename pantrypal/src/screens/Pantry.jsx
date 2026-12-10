@@ -319,8 +319,9 @@ export default function Pantry({ items, addItems, updateItem, removeItem, markUs
         <p className="muted small" style={{ margin: 0 }}>No items match "{query}".</p>
       )}
 
+      <div className="pantry-grid">
       {expired.length > 0 && (
-        <section className="card" style={styles.expiredCard}>
+        <section className="card span-all" style={styles.expiredCard}>
           <div style={styles.groupTop}>
             <h2 style={{ margin: 0, color: 'var(--red)' }}>Expired</h2>
             <span className="small" style={{ color: 'var(--red)' }}>{expired.length}</span>
@@ -362,7 +363,7 @@ export default function Pantry({ items, addItems, updateItem, removeItem, markUs
                 <div className="grow">
                   <span>{item.name}</span>
                   {item.level === 'half' && (
-                    <span style={{ ...styles.levelTag, background: '#eef1ee', color: 'var(--muted)' }}>Half left</span>
+                    <span style={{ ...styles.levelTag, background: 'var(--yellow-soft)', color: 'var(--yellow)' }}>Half left</span>
                   )}
                   {item.level === 'low' && (
                     <span style={{ ...styles.levelTag, background: 'var(--amber-soft)', color: 'var(--amber)' }}>Low</span>
@@ -383,6 +384,7 @@ export default function Pantry({ items, addItems, updateItem, removeItem, markUs
           </section>
         );
       })}
+      </div>
 
       <button className="btn dark" onClick={() => setOpen(true)}>
         <Plus size={20} /> Add items
@@ -567,7 +569,7 @@ const styles = {
     padding: '12px 4px',
     border: 'none',
     borderRadius: 14,
-    background: '#f2f4f1',
+    background: 'var(--chip)',
     color: 'var(--ink)',
     fontSize: 12,
     fontWeight: 600,
@@ -575,7 +577,7 @@ const styles = {
     cursor: 'pointer',
   },
   searchBox: { position: 'relative' },
-  searchInput: { padding: '7px 14px 7px 34px', border: 'none', borderRadius: 999, background: '#eef1ee', fontSize: 13 },
+  searchInput: { padding: '7px 14px 7px 34px', border: 'none', borderRadius: 999, background: 'var(--chip)', fontSize: 13 },
   searchIcon: {
     position: 'absolute',
     left: 12,
@@ -589,8 +591,8 @@ const styles = {
     top: 'calc(100% + 6px)',
     left: 0,
     right: 0,
-    background: '#fff',
-    border: '1px solid #e5e5e5',
+    background: 'var(--card)',
+    border: '1px solid var(--line)',
     borderRadius: 12,
     boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
     overflow: 'hidden',
@@ -603,8 +605,9 @@ const styles = {
     width: '100%',
     padding: '10px 14px',
     border: 'none',
-    borderBottom: '1px solid #f0f0f0',
-    background: '#fff',
+    borderBottom: '1px solid var(--line)',
+    background: 'var(--card)',
+    color: 'var(--ink)',
     fontSize: 15,
     fontFamily: 'inherit',
     textAlign: 'left',
@@ -645,7 +648,7 @@ const styles = {
     flexShrink: 0,
   },
   groupTop: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' },
-  barTrack: { height: 5, marginTop: 6, borderRadius: 3, background: '#eee', overflow: 'hidden' },
+  barTrack: { height: 5, marginTop: 6, borderRadius: 3, background: 'var(--line)', overflow: 'hidden' },
   bar: { height: '100%', borderRadius: 3, transition: 'width 0.3s ease' },
   toast: {
     position: 'absolute',
@@ -694,9 +697,9 @@ const styles = {
     alignItems: 'center',
     gap: 6,
     padding: 14,
-    border: '1px solid #ddd',
+    border: '1px solid var(--line)',
     borderRadius: 12,
-    background: '#fff',
+    background: 'var(--card)',
     fontSize: 16,
     fontWeight: 600,
     fontFamily: 'inherit',
@@ -749,7 +752,7 @@ const styles = {
     padding: '10px 14px 10px 10px',
     border: '1.5px solid var(--line)',
     borderRadius: 14,
-    background: '#fff',
+    background: 'var(--card)',
     fontSize: 15,
     cursor: 'pointer',
   },
@@ -762,7 +765,7 @@ const styles = {
     display: 'flex',
     flexDirection: 'column',
     flexShrink: 0,
-    background: '#fff',
+    background: 'var(--card)',
   },
   calendarMonth: {
     background: '#2a8c5a',
@@ -786,7 +789,7 @@ const styles = {
     padding: '6px 12px',
     borderRadius: 999,
     border: '1.5px solid var(--line)',
-    background: '#fff',
+    background: 'var(--card)',
     fontSize: 13,
     fontWeight: 600,
     color: 'var(--muted)',

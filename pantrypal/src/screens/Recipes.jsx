@@ -172,6 +172,7 @@ export default function Recipes({ items, go, params }) {
         <p className="muted small">{emptyText}</p>
       )}
 
+      <div className="recipe-grid">
       {!loading &&
         shown.map((recipe) => {
           const count = browseAll ? null : counts[recipe.id];
@@ -204,6 +205,7 @@ export default function Recipes({ items, go, params }) {
             </article>
           );
         })}
+      </div>
 
       {!loading && visible < total && (
         <button className="btn" style={styles.more} onClick={() => setVisible(visible + PAGE)}>
@@ -256,7 +258,7 @@ const option = {
 };
 
 const styles = {
-  searchBox: { display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px', borderRadius: 999, background: '#eef1ee', flexShrink: 0 },
+  searchBox: { display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px', borderRadius: 999, background: 'var(--chip)', flexShrink: 0 },
   searchInput: { flex: 1, border: 'none', outline: 'none', background: 'none', padding: '7px 0', fontSize: 13, fontFamily: 'inherit' },
   photo: { position: 'relative' },
   badge: {

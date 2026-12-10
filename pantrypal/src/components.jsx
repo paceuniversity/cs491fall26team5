@@ -1,5 +1,5 @@
 import {
-  ChevronLeft, Home, Refrigerator, ScanLine, ChefHat, ShoppingCart,
+  ChevronLeft, Home, Refrigerator, ScanLine, ChefHat, ShoppingCart, Settings, Sprout,
   Apple, Banana, Beef, Carrot, Cherry, Citrus, Croissant, Drumstick, Egg, Fish, Grape, Ham,
   IceCreamCone, LeafyGreen, Milk, Pizza, Salad, Sandwich, Soup, Wheat, Cookie, Coffee, CakeSlice,
   Candy, Bean, Nut, Wine, CupSoda, Donut, Utensils, Popcorn, Shrimp, GlassWater, Droplet,
@@ -33,12 +33,22 @@ const TABS = [
 export function TabBar({ active, onTab, pages }) {
   return (
     <nav className="tabbar">
+      <div className="brand">
+        <span className="brand-logo"><Sprout size={20} /></span>
+        PantryPal
+      </div>
       {TABS.filter(([id]) => pages[id]).map(([id, label, Icon]) => (
         <button key={id} className={active === id ? "active" : ""} onClick={() => onTab(id)}>
           <Icon size={22} strokeWidth={active === id ? 2.4 : 1.8} />
           {label}
         </button>
       ))}
+      {pages.settings && (
+        <button className={`tab-settings ${active === "settings" ? "active" : ""}`} onClick={() => onTab("settings")}>
+          <Settings size={22} strokeWidth={active === "settings" ? 2.4 : 1.8} />
+          Settings
+        </button>
+      )}
     </nav>
   );
 }
@@ -151,9 +161,9 @@ export function FoodIcon({ name }) {
   const lower = name.toLowerCase();
   const match = FOODS.find(([word]) => lower.includes(word));
   const Icon = match ? match[1] : Utensils;
-  const [background, color] = TINTS[match ? match[2] : 'other'];
+  const [, color] = TINTS[match ? match[2] : 'other'];
   return (
-    <span style={{ ...foodIconStyle, background, color }}>
+    <span style={{ ...foodIconStyle, background: `color-mix(in srgb, ${color} 13%, transparent)`, color }}>
       <Icon size={20} strokeWidth={1.9} />
     </span>
   );
