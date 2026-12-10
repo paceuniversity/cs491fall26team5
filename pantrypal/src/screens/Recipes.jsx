@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Globe, ChevronDown, Check, Clock, ArrowUpDown, UtensilsCrossed, Leaf, Search } from 'lucide-react';
+import { Globe, ChevronDown, Check, Clock, ArrowUpDown, UtensilsCrossed } from 'lucide-react';
 import { Header, daysLabel } from '../components.jsx';
-import { findRecipes, browseRecipes, getCuisineIds, getMealIds, getDietIds, getRecipe, hasItem } from '../mealdb.js';
+import { findRecipes, browseRecipes, getCuisineIds, getMealIds, getRecipe, hasItem } from '../mealdb.js';
 
 export default function Recipes({ items, go, params }) {
   const toUse = params.item
@@ -11,25 +11,15 @@ export default function Recipes({ items, go, params }) {
     : items;
   const [recipes, setRecipes] = useState([]);
   const [loading, setLoading] = useState(true);
-  const saved = JSON.parse(localStorage.getItem('filters')) || {};
-  const [cuisine, setCuisine] = useState(saved.cuisine || 'All');
+  const [cuisine, setCuisine] = useState('All');
   const [cuisineIds, setCuisineIds] = useState(null);
-  const [meal, setMeal] = useState(saved.meal || 'All');
+  const [meal, setMeal] = useState('All');
   const [mealIds, setMealIds] = useState(null);
-  const [diet, setDiet] = useState(saved.diet || 'All');
-  const [dietIds, setDietIds] = useState(null);
-  const [sort, setSort] = useState(saved.sort || 'Expiring soon');
-
-  useEffect(() => {
-    localStorage.setItem('filters', JSON.stringify({ sort, cuisine, meal, diet }));
-  }, [sort, cuisine, meal, diet]);
-
+  const [sort, setSort] = useState('Expiring soon');
   const [sheet, setSheet] = useState(null);
-  const [search, setSearch] = useState('');
   const [counts, setCounts] = useState({});
   const cuisines = ['All', 'American', 'Italian', 'Mexican', 'Indian', 'Chinese', 'Japanese', 'Thai', 'French'];
   const meals = ['All', 'Breakfast', 'Lunch & dinner', 'Dessert'];
-  const diets = ['All', 'Vegetarian', 'Vegan', 'Non-veg'];
   const sorts = [
     { label: 'Expiring soon', hint: 'Uses the food that goes bad first' },
     { label: 'Fewest to buy', hint: 'Needs the least from the store' },
@@ -47,7 +37,6 @@ export default function Recipes({ items, go, params }) {
 
     let onlyIds = cuisineIds;
     if (mealIds) onlyIds = onlyIds ? onlyIds.filter((id) => mealIds.includes(id)) : mealIds;
-    if (dietIds) onlyIds = onlyIds ? onlyIds.filter((id) => dietIds.includes(id)) : dietIds;
 
     (browseAll ? browseRecipes(onlyIds) : findRecipes(toUse, onlyIds))
       .then((res) => {
@@ -63,7 +52,7 @@ export default function Recipes({ items, go, params }) {
     return () => {
       active = false;
     };
-  }, [items, params.item, params.names, cuisineIds, mealIds, dietIds, browseAll]);
+  }, [items, params.item, params.names, cuisineIds, mealIds, browseAll]);
 
   useEffect(() => {
     if (cuisine === 'All') {
@@ -82,14 +71,6 @@ export default function Recipes({ items, go, params }) {
   }, [meal]);
 
   useEffect(() => {
-    if (diet === 'All') {
-      setDietIds(null);
-      return;
-    }
-    getDietIds(diet).then(setDietIds);
-  }, [diet]);
-
-  useEffect(() => {
     if (browseAll) return;
     recipes.forEach((recipe) => {
       if (counts[recipe.id]) return;
@@ -104,7 +85,6 @@ export default function Recipes({ items, go, params }) {
     sort: { title: 'Sort recipes', options: sorts, value: sort, pick: setSort },
     cuisine: { title: 'Cuisine', options: cuisines, value: cuisine, pick: setCuisine },
     meal: { title: 'Meal', options: meals, value: meal, pick: setMeal },
-    diet: { title: 'Diet', options: diets, value: diet, pick: setDiet },
   };
   const open = sheets[sheet];
 
@@ -121,7 +101,6 @@ export default function Recipes({ items, go, params }) {
   let shown = recipes;
   if (sort === 'Fewest to buy') shown = [...recipes].sort((a, b) => missing(a) - missing(b));
   if (sort === 'A to Z' || browseAll) shown = [...recipes].sort((a, b) => a.title.localeCompare(b.title));
-  if (search) shown = shown.filter((r) => r.title.toLowerCase().includes(search.toLowerCase()));
   const total = shown.length;
   shown = shown.slice(0, visible);
 
@@ -130,9 +109,7 @@ export default function Recipes({ items, go, params }) {
   if (params.names) subtitle = 'Using the food that expires soonest';
   if (browseAll) subtitle = 'Browse recipes of every kind';
   let emptyText = 'No recipes found for your pantry yet.';
-  if (cuisine !== 'All' || meal !== 'All' || diet !== 'All') emptyText = 'No recipes match your pantry yet. Try "All recipes" in the sort menu.';
-  if (browseAll) emptyText = 'No recipes match all these filters. Try turning one off.';
-  if (search) emptyText = `No recipes found for "${search}".`;
+  if (cuisine !== 'All' || meal !== 'All') emptyText = 'No recipes match your filters yet.';
 
   return (
     <>
@@ -140,16 +117,6 @@ export default function Recipes({ items, go, params }) {
         title="What can I cook?"
         subtitle={subtitle}
       />
-
-      <div style={styles.searchBox}>
-        <Search size={14} color="#8a918c" />
-        <input
-          style={styles.searchInput}
-          placeholder="Search recipes…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </div>
 
       <div style={styles.filters}>
         <button className="pill dark" style={styles.pill} onClick={() => setSheet('sort')}>
@@ -161,9 +128,6 @@ export default function Recipes({ items, go, params }) {
         <button className={meal === 'All' ? 'pill' : 'pill dark'} style={styles.pill} onClick={() => setSheet('meal')}>
           <UtensilsCrossed size={14} /> {meal === 'All' ? 'Meal' : meal} <ChevronDown size={14} />
         </button>
-        <button className={diet === 'All' ? 'pill' : 'pill dark'} style={styles.pill} onClick={() => setSheet('diet')}>
-          <Leaf size={14} /> {diet === 'All' ? 'Diet' : diet} <ChevronDown size={14} />
-        </button>
       </div>
 
       {loading && <p className="muted small">Finding recipes…</p>}
@@ -172,6 +136,7 @@ export default function Recipes({ items, go, params }) {
         <p className="muted small">{emptyText}</p>
       )}
 
+      <div className="recipe-grid">
       {!loading &&
         shown.map((recipe) => {
           const count = browseAll ? null : counts[recipe.id];
@@ -204,6 +169,7 @@ export default function Recipes({ items, go, params }) {
             </article>
           );
         })}
+      </div>
 
       {!loading && visible < total && (
         <button className="btn" style={styles.more} onClick={() => setVisible(visible + PAGE)}>
@@ -256,8 +222,6 @@ const option = {
 };
 
 const styles = {
-  searchBox: { display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px', borderRadius: 999, background: '#eef1ee', flexShrink: 0 },
-  searchInput: { flex: 1, border: 'none', outline: 'none', background: 'none', padding: '7px 0', fontSize: 13, fontFamily: 'inherit' },
   photo: { position: 'relative' },
   badge: {
     position: 'absolute',

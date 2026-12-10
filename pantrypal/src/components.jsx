@@ -1,5 +1,5 @@
 import {
-  ChevronLeft, Home, Refrigerator, ScanLine, ChefHat, ShoppingCart,
+  ChevronLeft, Home, Refrigerator, ScanLine, ChefHat, ShoppingCart, Settings, Sprout,
   Apple, Banana, Beef, Carrot, Cherry, Citrus, Croissant, Drumstick, Egg, Fish, Grape, Ham,
   IceCreamCone, LeafyGreen, Milk, Pizza, Salad, Sandwich, Soup, Wheat, Cookie, Coffee, CakeSlice,
   Candy, Bean, Nut, Wine, CupSoda, Donut, Utensils, Popcorn, Shrimp, GlassWater, Droplet,
@@ -33,12 +33,22 @@ const TABS = [
 export function TabBar({ active, onTab, pages }) {
   return (
     <nav className="tabbar">
+      <div className="brand">
+        <span className="brand-logo"><Sprout size={20} /></span>
+        PantryPal
+      </div>
       {TABS.filter(([id]) => pages[id]).map(([id, label, Icon]) => (
         <button key={id} className={active === id ? "active" : ""} onClick={() => onTab(id)}>
           <Icon size={22} strokeWidth={active === id ? 2.4 : 1.8} />
           {label}
         </button>
       ))}
+      {pages.settings && (
+        <button className={`tab-settings ${active === "settings" ? "active" : ""}`} onClick={() => onTab("settings")}>
+          <Settings size={22} strokeWidth={active === "settings" ? 2.4 : 1.8} />
+          Settings
+        </button>
+      )}
     </nav>
   );
 }
@@ -110,8 +120,6 @@ const FOODS = [
   ['ice cream', IceCreamCone, 'sweets'], ['cake', CakeSlice, 'sweets'], ['tiramisu', CakeSlice, 'sweets'],
   ['pie', CakeSlice, 'sweets'], ['cookie', Cookie, 'sweets'], ['donut', Donut, 'sweets'],
   ['chocolate', Candy, 'sweets'], ['candy', Candy, 'sweets'], ['popcorn', Popcorn, 'sweets'],
-  ['coconut milk', Milk, 'dairy'], ['paneer', Milk, 'dairy'], ['ghee', Milk, 'dairy'], ['masala', Shaker, 'seasoning'],
-  ['tofu', Bean, 'other'], ['chickpea', Bean, 'other'], ['lentil', Bean, 'other'], ['dal', Bean, 'other'],
   ['nutmeg', Shaker, 'seasoning'], ['peanut', Nut, 'other'], ['almond', Nut, 'other'], ['nut', Nut, 'other'], ['bean', Bean, 'other'],
   ['milk', Milk, 'dairy'], ['yogurt', Milk, 'dairy'], ['yoghurt', Milk, 'dairy'], ['cream', Milk, 'dairy'], ['cheese', Milk, 'dairy'], ['mozzarella', Milk, 'dairy'], ['cheddar', Milk, 'dairy'], ['parmesan', Milk, 'dairy'],
   ['butter', Milk, 'dairy'], ['egg', Egg, 'dairy'],
@@ -129,7 +137,6 @@ const FOODS = [
   ['shrimp', Shrimp, 'seafood'], ['salmon', Fish, 'seafood'], ['tuna', Fish, 'seafood'], ['fish', Fish, 'seafood'],
   ['apple', Apple, 'produce'], ['banana', Banana, 'produce'], ['lemon', Citrus, 'produce'], ['lime', Citrus, 'produce'],
   ['orange', Citrus, 'produce'], ['grape', Grape, 'produce'], ['cherr', Cherry, 'produce'], ['berr', Cherry, 'produce'],
-  ['bok choy', LeafyGreen, 'produce'], ['jalapeno', Salad, 'produce'], ['chili', Salad, 'produce'],
   ['carrot', Carrot, 'produce'], ['potato', Carrot, 'produce'], ['spinach', LeafyGreen, 'produce'],
   ['lettuce', LeafyGreen, 'produce'], ['kale', LeafyGreen, 'produce'], ['broccoli', LeafyGreen, 'produce'],
   ['avocado', Salad, 'produce'], ['tomato', Salad, 'produce'], ['cucumber', Salad, 'produce'], ['pepper', Salad, 'produce'],
@@ -151,9 +158,9 @@ export function FoodIcon({ name }) {
   const lower = name.toLowerCase();
   const match = FOODS.find(([word]) => lower.includes(word));
   const Icon = match ? match[1] : Utensils;
-  const [background, color] = TINTS[match ? match[2] : 'other'];
+  const [, color] = TINTS[match ? match[2] : 'other'];
   return (
-    <span style={{ ...foodIconStyle, background, color }}>
+    <span style={{ ...foodIconStyle, background: `color-mix(in srgb, ${color} 13%, transparent)`, color }}>
       <Icon size={20} strokeWidth={1.9} />
     </span>
   );
@@ -163,10 +170,3 @@ const foodIconStyle = {
   width: 40, height: 40, borderRadius: 12,
   display: 'grid', placeItems: 'center', flexShrink: 0,
 };
-
-export function Avatar({ user }) {
-  if (user.avatar.startsWith("data:")) {
-    return <img src={user.avatar} alt="" style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }} />;
-  }
-  return user.avatar || user.name[0];
-}

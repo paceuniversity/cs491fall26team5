@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { ScanLine, Plus, Sprout, X, Check, Pencil, ChefHat, ShoppingCart, Trash2, Search } from "lucide-react";
-import { DaysBadge, FoodIcon, Avatar } from "../components.jsx";
+import { ScanLine, Plus, Sprout, X, Check, Pencil, ChefHat, ShoppingCart, Trash2, Search, Refrigerator, Clock, BatteryLow, ChevronRight } from "lucide-react";
+import { DaysBadge, FoodIcon } from "../components.jsx";
 
 const LEVELS = [
   { id: "full", label: "Full" },
@@ -45,7 +45,7 @@ export default function Home({ user, items, list = [], rescued, go, switchTab, a
   const usedIt = () => {
     markUsed(menuItem.id);
     setMenuItem(null);
-    showToast("Saved from going bad");
+    showToast("Nice! One more item saved from going bad 🌱");
   };
 
   const editIt = () => {
@@ -63,7 +63,7 @@ export default function Home({ user, items, list = [], rescued, go, switchTab, a
   const listIt = () => {
     addToList(menuItem.name, "", "mine");
     setMenuItem(null);
-    showToast("Added to your shopping list");
+    showToast("Added to your shopping list 🛒");
   };
 
   const deleteIt = () => {
@@ -72,12 +72,20 @@ export default function Home({ user, items, list = [], rescued, go, switchTab, a
   };
 
   const lowItems = items.filter((i) => i.level === "low" && i.days >= 0).sort((a, b) => a.days - b.days);
+  const recentItems = items.slice(-4).reverse();
+  const toBuy = list.filter((i) => !i.done);
+  const stats = [
+    { label: "In your pantry", value: items.length, icon: Refrigerator, tone: "green", onClick: () => switchTab("pantry") },
+    { label: "Expiring this week", value: thisWeek, icon: Clock, tone: "amber", onClick: () => setShowAll(true) },
+    { label: "Running low", value: lowItems.length, icon: BatteryLow, tone: "red", onClick: () => setShowAllLow(true) },
+    { label: "Saved this month", value: savedCount, icon: Sprout, tone: "green", onClick: null },
+  ];
   const runningLow = showAllLow ? lowItems : lowItems.slice(0, 3);
   const onList = (name) => list.some((i) => i.name === name && !i.done);
 
   const addRunningLow = (item) => {
     addToList(item.name, "Running low", "ranOut");
-    showToast(`Added ${item.name} to your shopping list`);
+    showToast(`Added ${item.name} to your shopping list 🛒`);
   };
 
   const setLevel = (level) => {
@@ -97,18 +105,18 @@ export default function Home({ user, items, list = [], rescued, go, switchTab, a
           </h1>
           <p style={styles.bannerNote}>
             {thisWeek === 0
-              ? "Nothing expires this week"
+              ? "Nothing expires this week 🎉"
               : `${thisWeek} ${thisWeek === 1 ? "item expires" : "items expire"} this week`}
           </p>
         </div>
-        <button style={styles.avatar} onClick={() => go("settings")} aria-label="Settings"><Avatar user={user} /></button>
+        <button style={styles.avatar} onClick={() => go("settings")} aria-label="Settings">{user.name[0]}</button>
       </header>
 
       <div style={styles.searchWrap}>
         <form onSubmit={(e) => { e.preventDefault(); go("pantry", { search }); }}>
-          <Search size={14} style={styles.searchIcon} />
+          <Search size={18} style={styles.searchIcon} />
           <input
-            style={styles.searchInput}
+            style={{ paddingLeft: 42 }}
             placeholder="Search your pantry…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -136,6 +144,25 @@ export default function Home({ user, items, list = [], rescued, go, switchTab, a
         )}
       </div>
 
+      <div className="stat-row desktop-only">
+        {stats.map((stat) => (
+          <button
+            key={stat.label}
+            className="card"
+            style={{ ...styles.statTile, cursor: stat.onClick ? "pointer" : "default" }}
+            onClick={stat.onClick || undefined}
+          >
+            <span style={{ ...styles.statIcon, ...styles.tones[stat.tone] }}>
+              <stat.icon size={18} />
+            </span>
+            <span style={styles.statValue}>{stat.value}</span>
+            <span className="muted small">{stat.label}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="home-grid">
+      <div className="home-main">
       {expired.length > 0 && (
         <section className="card" style={styles.expiredCard}>
           <div style={styles.expiredTop}>
@@ -178,7 +205,7 @@ export default function Home({ user, items, list = [], rescued, go, switchTab, a
           </button>
         ))}
         {thisWeek === 0 ? (
-          <p className="muted small" style={{ margin: 0 }}>Nothing expires this week</p>
+          <p className="muted small" style={{ margin: 0 }}>Nothing expires this week 🎉</p>
         ) : (
           <button className="btn" onClick={() => go("recipes", { names: expiringSoon.map((i) => i.name) })}>
             Cook with these →
@@ -186,6 +213,29 @@ export default function Home({ user, items, list = [], rescued, go, switchTab, a
         )}
       </section>
 
+      <section className="card desktop-only">
+        <div className="row">
+          <h2 className="grow">Recently added</h2>
+          <button className="link" onClick={() => switchTab("pantry")}>View pantry</button>
+        </div>
+        {recentItems.length === 0 ? (
+          <p className="muted small">Nothing here yet. Scan a receipt or add something to get started.</p>
+        ) : (
+          recentItems.map((item) => (
+            <button key={item.id} className="row item-row" onClick={() => setMenuItem(item)}>
+              <FoodIcon name={item.name} />
+              <div className="grow" style={{ textAlign: "left", minWidth: 0 }}>
+                <p style={styles.oneLine}>{item.name}</p>
+                <p className="muted small">{item.place || "Pantry"}</p>
+              </div>
+              <DaysBadge days={item.days} />
+            </button>
+          ))
+        )}
+      </section>
+      </div>
+
+      <div className="home-side">
       <div className="two-up">
         <button className="action dark" onClick={() => switchTab("scan")}>
           <ScanLine size={26} />Scan receipt
@@ -230,8 +280,36 @@ export default function Home({ user, items, list = [], rescued, go, switchTab, a
         )}
       </section>
 
-      <div className="impact">
+      <section className="card desktop-only">
+        <div className="row">
+          <h2 className="grow">Shopping list</h2>
+          <button className="link" onClick={() => switchTab("list")}>View list</button>
+        </div>
+        {toBuy.length === 0 ? (
+          <p className="muted small">Your list is empty.</p>
+        ) : (
+          <>
+            {toBuy.slice(0, 4).map((item) => (
+              <div key={item.id} className="row" style={{ padding: "2px 0" }}>
+                <FoodIcon name={item.name} />
+                <span className="grow" style={styles.oneLine}>{item.name}</span>
+                <span className="muted small">×{item.qty || 1}</span>
+              </div>
+            ))}
+            {toBuy.length > 4 && (
+              <button className="link" style={{ alignSelf: "flex-start" }} onClick={() => switchTab("list")}>
+                +{toBuy.length - 4} more <ChevronRight size={13} style={{ verticalAlign: "middle" }} />
+              </button>
+            )}
+          </>
+        )}
+      </section>
+
+      <div className="impact phone-only">
         <Sprout size={16} /> <b>{savedCount} {savedCount === 1 ? "item" : "items"}</b> saved from going bad this month
+        {savedCount > 0 && " 🎉"}
+      </div>
+      </div>
       </div>
 
       {toast && <div style={styles.toast}>{toast}</div>}
@@ -267,23 +345,20 @@ export default function Home({ user, items, list = [], rescued, go, switchTab, a
               </div>
             </div>
 
-            <div style={styles.actions}>
-              <button style={styles.action} onClick={cookIt}>
-                <ChefHat size={20} /> Cook
-              </button>
-              <button style={styles.action} onClick={listIt}>
-                <ShoppingCart size={20} /> Add to list
-              </button>
-              <button style={styles.action} onClick={editIt}>
-                <Pencil size={20} /> Edit
-              </button>
-              <button style={{ ...styles.action, color: "var(--red)" }} onClick={deleteIt}>
-                <Trash2 size={20} /> Delete
-              </button>
-            </div>
-
             <button className="btn dark" onClick={usedIt}>
               <Check size={18} /> Used it
+            </button>
+            <button className="btn" onClick={editIt}>
+              <Pencil size={18} /> Edit item
+            </button>
+            <button className="btn" onClick={cookIt}>
+              <ChefHat size={18} /> Cook with this
+            </button>
+            <button className="btn" onClick={listIt}>
+              <ShoppingCart size={18} /> Add to shopping list
+            </button>
+            <button className="btn" style={styles.delete} onClick={deleteIt}>
+              <Trash2 size={18} /> Delete item
             </button>
           </div>
         </div>
@@ -293,22 +368,6 @@ export default function Home({ user, items, list = [], rescued, go, switchTab, a
 }
 
 const styles = {
-  actions: { display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 },
-  action: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: 6,
-    padding: "12px 4px",
-    border: "none",
-    borderRadius: 14,
-    background: "#f2f4f1",
-    color: "var(--ink)",
-    fontSize: 12,
-    fontWeight: 600,
-    fontFamily: "inherit",
-    cursor: "pointer",
-  },
   banner: {
     display: "flex",
     alignItems: "flex-start",
@@ -347,13 +406,12 @@ const styles = {
     textTransform: "uppercase",
   },
   searchWrap: { position: "relative" },
-  searchInput: { padding: "7px 14px 7px 34px", border: "none", borderRadius: 999, background: "#eef1ee", fontSize: 13 },
   searchIcon: {
     position: "absolute",
-    left: 12,
+    left: 14,
     top: "50%",
     transform: "translateY(-50%)",
-    color: "#8a918c",
+    color: "#a3ada6",
     pointerEvents: "none",
   },
   dropdown: {
@@ -361,8 +419,8 @@ const styles = {
     top: "calc(100% + 6px)",
     left: 0,
     right: 0,
-    background: "#fff",
-    border: "1px solid #e5e5e5",
+    background: "var(--card)",
+    border: "1px solid var(--line)",
     borderRadius: 12,
     boxShadow: "0 8px 24px rgba(0, 0, 0, 0.12)",
     overflow: "hidden",
@@ -375,14 +433,23 @@ const styles = {
     width: "100%",
     padding: "10px 14px",
     border: "none",
-    borderBottom: "1px solid #f0f0f0",
-    background: "#fff",
+    borderBottom: "1px solid var(--line)",
+    background: "var(--card)",
+    color: "var(--ink)",
     fontSize: 15,
     fontFamily: "inherit",
     textAlign: "left",
     cursor: "pointer",
   },
   optionName: { flex: 1 },
+  statTile: { alignItems: "flex-start", gap: 4, padding: 18, textAlign: "left" },
+  statIcon: { width: 36, height: 36, borderRadius: 10, display: "grid", placeItems: "center", marginBottom: 8 },
+  statValue: { fontSize: 26, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.1, color: "var(--ink)" },
+  tones: {
+    green: { background: "var(--green-soft)", color: "var(--green)" },
+    amber: { background: "var(--amber-soft)", color: "var(--amber)" },
+    red: { background: "var(--red-soft)", color: "var(--red)" },
+  },
   levelBlock: { display: "flex", flexDirection: "column", gap: 8, padding: "4px 0 6px" },
   levelLabel: { fontSize: 13, fontWeight: 600, color: "var(--muted)" },
   levelTag: {
