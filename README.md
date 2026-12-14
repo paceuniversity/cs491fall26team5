@@ -77,7 +77,7 @@ An app that helps you keep track of the food in your kitchen so less of it goes 
 ## Final delivery
 
 * [Final presentation](https://docs.google.com/presentation/d/11u_g4dKZ461AmUZjDPdWaPrs679gwe0KoUF5wqbgwL0/edit?usp=sharing)
-* [Poster]()
+* [Poster](https://drive.google.com/file/d/1Y8pmey-1DR5Q27PMVdHoPOK7BXZqjlFR/view?usp=sharing)
 
 
 
